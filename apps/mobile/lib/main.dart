@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:photo_manager/photo_manager.dart';
 
 import 'api.dart';
 import 'auth/auth_browser.dart';
@@ -9,11 +10,15 @@ import 'auth/token_store.dart';
 import 'auth/workos_client.dart';
 import 'clock.dart';
 import 'config.dart';
+import 'data/camera_roll.dart';
 import 'data/creator_database.dart';
 import 'data/formats_repository.dart';
 import 'data/projects_repository.dart';
 import 'data/test_fills.dart';
 import 'debug_panel.dart';
+import 'media/clip_sharer.dart';
+import 'media/export_clips.dart';
+import 'media/photo_albums.dart';
 import 'shot_grid.dart';
 import 'template_picker.dart';
 import 'templates.dart';
@@ -215,6 +220,27 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _open = (projectId: projectId, template: template));
   }
 
+  Future<void> _exportClips(ProjectsRepository projects, int projectId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await PhotoManager.requestPermissionExtend();
+    final exporter = ExportClips(
+      projects: projects,
+      cameraRoll: const PhotoManagerCameraRoll(),
+      albums: const PhotoManagerAlbums(),
+      sharer: const SharePlusClipSharer(),
+    );
+    final message = await exporter
+        .run(projectId)
+        .then(
+          (result) =>
+              'Exported ${result.clips} clips. Album: ${result.album.name}.',
+          onError: (Object error) => error is MissingClips
+              ? 'Not in the camera roll: ${error.shots.join(', ')}.'
+              : 'Export failed: $error',
+        );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final db = widget.database.current;
@@ -242,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
             DebugButton(
               clock: widget.clock,
               tools: [
-                if (open != null && fills != null) ...[
+                if (open != null && fills != null && projects != null) ...[
                   (
                     label: 'Fill the next box',
                     run: () => fills.fillNext(open.projectId),
@@ -250,6 +276,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   (
                     label: 'Empty the last box',
                     run: () => fills.emptyLast(open.projectId),
+                  ),
+                  (
+                    label: 'Export clips',
+                    run: () => _exportClips(projects, open.projectId),
                   ),
                 ],
               ],

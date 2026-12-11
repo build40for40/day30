@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui';
 
 import 'package:day30/api.dart';
 import 'package:day30/auth/session_tokens.dart';
 import 'package:day30/auth/token_store.dart';
 import 'package:day30/data/camera_roll.dart';
 import 'package:day30/data/database.dart';
+import 'package:day30/media/clip_sharer.dart';
+import 'package:day30/media/photo_albums.dart';
 import 'package:drift/native.dart';
 
 /// An unsigned JWT with just the claims the app reads. Never a real token.
@@ -109,6 +113,9 @@ CameraRollVideo fakeVideo(
 class FakeCameraRoll implements CameraRoll {
   final videos = <String, CameraRollVideo>{};
 
+  /// Original files by video id, for [originalFile].
+  final files = <String, File>{};
+
   void add(CameraRollVideo video) => videos[video.id] = video;
 
   @override
@@ -119,6 +126,63 @@ class FakeCameraRoll implements CameraRoll {
     for (final video in videos.values)
       if (video.fingerprint.takenAt == fingerprint.takenAt) video,
   ];
+
+  @override
+  Future<File?> originalFile(
+    String id, {
+    void Function(double progress)? onProgress,
+  }) async {
+    onProgress?.call(0.5);
+    return files[id];
+  }
+}
+
+/// Photos albums held in memory, by name.
+class FakePhotoAlbums implements PhotoAlbums {
+  final albums = <String, List<String>>{};
+  bool editable = true;
+  bool fails = false;
+
+  @override
+  Future<bool> canEdit() async => editable;
+
+  @override
+  Future<String?> find(String name) async =>
+      albums.containsKey(name) ? name : null;
+
+  @override
+  Future<String> create(String name) async {
+    if (fails) throw StateError('Photos said no');
+    albums[name] = [];
+    return name;
+  }
+
+  @override
+  Future<List<String>> contents(String albumId) async => [...albums[albumId]!];
+
+  @override
+  Future<void> add(String albumId, List<String> videoIds) async =>
+      albums[albumId]!.addAll(videoIds);
+
+  @override
+  Future<void> remove(String albumId, List<String> videoIds) async =>
+      albums[albumId]!.removeWhere(videoIds.contains);
+}
+
+/// Records what reached the share sheet, by file name, and whether each file
+/// was still there while the sheet was open.
+class FakeClipSharer implements ClipSharer {
+  final shared = <List<String>>[];
+  final folders = <Directory>[];
+
+  @override
+  Future<void> share(List<File> files, {Rect? origin}) async {
+    for (final file in files) {
+      if (!file.existsSync()) throw StateError('${file.path} is gone');
+    }
+    shared.add([for (final file in files) file.uri.pathSegments.last]);
+    folders.add(files.first.parent);
+  }
 }
 
 /// Day in the life as the Worker serves it, cut down to three shots.

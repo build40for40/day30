@@ -106,7 +106,7 @@ Once every shot has a chosen take, the hand off screen has two buttons. Both go 
 | Button | What it sends | What it's for |
 | --- | --- | --- |
 | **Share video** (primary) | One MP4: the chosen takes joined in grid order | Posting to TikTok, Instagram, YouTube or WhatsApp |
-| **Export clips** | Every chosen take as its own file, numbered in grid order | Editing or keeping them: CapCut, Photos, Files, Dropbox, Google Drive, AirDrop |
+| **Export clips** | On iOS, a Photos album of the chosen takes first. Then every chosen take as its own file, numbered in grid order | Editing or keeping them: CapCut, Photos, Files, Dropbox, Google Drive, AirDrop |
 
 The app never posts anything itself. The other app opens with the video, and the creator posts from there.
 
@@ -129,26 +129,25 @@ We're skipping:
 - **FFmpeg (`ffmpeg_kit_flutter`):** its author retired it in 2025. The forks add 30 MB or more to the app and bring GPL or LGPL obligations.
 - **Stitching on a server:** the clips would have to leave the phone (R2, upload time, cost) for a job the phone does in seconds.
 
-### Export clips: a traditional export
+### Export clips: an album on iOS, then the share sheet
 
-Every chosen take is copied out of the camera roll into a temporary folder, named after its place and shot, like `01 Hook, today's promise.mp4`, and the files go to the share sheet together (`ACTION_SEND_MULTIPLE` on Android). The temporary folder is emptied once the share sheet closes.
+Export clips gets the chosen takes out as separate clips, in grid order. It's `ExportClips` in `lib/media/`, with the album and the share sheet behind small interfaces (`PhotoAlbums`, `ClipSharer`) so tests use fakes.
 
-- **The file names carry the order.** Files, Dropbox and Google Drive sort by name, so the clips land in grid order. Photos and app pickers sort by date, so there the order only holds when the takes were filmed in shot order.
+**First, on iOS only, a Photos album.** The chosen takes go in an album named after the project, like "Shotlist: Day in the life, 11 Dec", in grid order. A Photos album holds references, not copies, so it costs no storage, and it shows up in every app's picker, CapCut's and Instagram's included. It's made with photo_manager's Darwin editor (`createAlbum`, then `copyAssetToPath`, which on iOS adds the existing video to the album rather than copying it), so there's no platform channel of our own.
+
+- **Exporting again reuses the album.** If it already holds exactly the chosen takes, it's left alone. If the creator has picked other takes since, it's emptied and refilled in grid order, since adding only appends. Taking a video out of an album leaves it in the camera roll.
+- **Limited photo access skips it.** iOS won't let the app make or change albums then, so Export clips carries on to the share sheet and says the album was skipped. So does any other error from Photos.
+- **No album on Android.** There are no system albums there. Gallery apps (Google Photos, Samsung Gallery and the rest) show folders as albums, so an album would mean copying every take into a folder like `Movies/Shotlist/<project>/` and doubling the storage. Google Photos' own albums live in its cloud, and its API only reaches media the app uploaded itself.
+
+**Then, on both, the share sheet.** Every chosen take is copied out of the camera roll into a temporary folder, iCloud-only originals downloaded first with progress, named after its place and shot, like `01 Hook, today's promise.mov`, and the files go to the share sheet together (`ACTION_SEND_MULTIPLE` on Android). The temporary folder is emptied once the share sheet closes. If a take is no longer in the camera roll, nothing happens and the creator is told which shots are missing.
+
+- **The file names carry the order.** Files, Dropbox and Google Drive sort by name, so the clips land in grid order. Titles are cleaned up for file systems: a colon becomes a comma, slashes become hyphens, and characters like `?` and `*` go. Each clip keeps its own extension, `.mov` from an iPhone and `.mp4` from most Android phones.
 - **What the sheet offers depends on the phone.** iOS shows Save Videos, Save to Files and AirDrop, plus Dropbox, Google Drive or CapCut when they're installed and accept several videos. Android lists every app that takes several videos, Google Photos, Drive and Dropbox among them.
-- **Saving to Photos makes copies.** The takes are already in the camera roll, so Save Videos on iOS duplicates them. That's the creator's call, and the reason this button isn't called "Save".
-
-### Why not an album
-
-The first plan put the chosen takes in a camera roll album per project. Albums work differently on each platform:
-
-- **iOS:** a Photos album is a real collection that holds references, not copies, and it shows up in every app's picker.
-- **Android:** there are no system albums. Gallery apps (Google Photos, Samsung Gallery and the rest) show folders as albums, so an album means copying every take into a folder like `Movies/Shotlist/<project>/` and doubling the storage. Google Photos' own albums live in its cloud, and its API only reaches media the app uploaded itself.
-
-Export clips gets the same files to the same places on both platforms, with the order in the file names. An album can come back if CapCut's picker turns out to need one.
+- **Saving to Photos makes copies.** The takes are already in the camera roll, and on iOS in the album too, so Save Videos duplicates them. That's the creator's call, and the reason this button isn't called "Save".
 
 ### CapCut and TikTok
 
-**CapCut has no way in for other apps.** There's no public API, SDK, URL scheme or developer programme, and the mobile app can't import a project file ([CapCut help](https://www.capcut.com/help/import-a-previous-project-into-the-current-project)). The direct integrations that do exist (CapCut in ChatGPT, Google Photos' "Edit in CapCut") are partnerships. So creators get the clips into CapCut through Export clips, if CapCut takes several videos from the share sheet, or by picking them from the camera roll, where the takes already are.
+**CapCut has no way in for other apps.** There's no public API, SDK, URL scheme or developer programme, and the mobile app can't import a project file ([CapCut help](https://www.capcut.com/help/import-a-previous-project-into-the-current-project)). The direct integrations that do exist (CapCut in ChatGPT, Google Photos' "Edit in CapCut") are partnerships. So creators get the clips into CapCut from the project's album on iOS, through Export clips' share sheet if CapCut takes several videos from it, or by picking them from the camera roll, where the takes already are.
 
 - **A CapCut template per format.** We can't preload clips, but approved creators can publish templates through CapCut's [Template Creator Program](https://www.capcut.com/partners/template-creator-gb), and a template link opens straight into CapCut on the phone, where "Use template" lets the creator drop in a clip per slot. Since we define the formats, each one could have a matching template, with its slots matching the shot list. The app's effort is a link. The catches are that approval takes time and that slot durations are fixed, so it's worth applying early.
 - **TikTok Share Kit SDK, later.** Share video already gets one finished video into TikTok. Share Kit only matters if creators want the separate clips in TikTok's editor on iOS (up to 12, passed as camera roll ids). It needs a platform channel, a Universal Link, and TikTok's app review, which may want the app on the App Store first ([TikTok Share Kit, iOS](https://developers.tiktok.com/doc/share-kit-ios-quickstart-v2)). On Android the multi-video intent needs no SDK ([TikTok Share Kit, Android](https://developers.tiktok.com/doc/share-kit-android-quickstart-v2)), so TikTok can show up in Export clips' share sheet there.
@@ -177,4 +176,5 @@ We're skipping:
 - Whether TikTok shows up in the iOS share sheet for one video, and where Instagram and YouTube send it (Reels, Shorts or a chooser).
 - How long stitching nine takes takes on an older phone, and how big the result is.
 - Downloading an iCloud-only original before a handoff.
+- The project's album on iOS: it shows the takes in grid order in Photos and in CapCut's picker, exporting twice leaves one album, and refilling it asks the creator nothing.
 - Reminders still fire after the phone restarts and when the app has been closed.

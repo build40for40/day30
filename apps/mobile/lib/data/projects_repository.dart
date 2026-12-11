@@ -120,6 +120,10 @@ class ProjectsRepository {
     ],
   );
 
+  Future<Project> project(int projectId) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(projectId))).getSingle();
+
   /// The newest project of this format that hasn't been handed off, for
   /// carrying on where the creator left off.
   Future<Project?> latestOpen(String formatId) =>
