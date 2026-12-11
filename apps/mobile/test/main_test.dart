@@ -8,7 +8,9 @@ import 'package:day30/clock.dart';
 import 'package:day30/data/creator_database.dart';
 import 'package:day30/data/database.dart';
 import 'package:drift/native.dart';
+import 'package:day30/data/speech.dart';
 import 'package:day30/main.dart';
+import 'package:day30/phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -71,6 +73,7 @@ void main() {
       api: api,
       clock: Clock(phone: () => now),
       database: database,
+      phone: Phone(speech: FakeSpeech.new),
     );
   }
 
@@ -118,5 +121,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('opens a template as a grid and keeps its progress', (
+    tester,
+  ) async {
+    store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('Build my shots'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 shots'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('hand-off'))).enabled,
+      isFalse,
+    );
+
+    await tester.tap(find.byKey(const Key('test-panel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fill the next box'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('back-to-templates')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a template'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }

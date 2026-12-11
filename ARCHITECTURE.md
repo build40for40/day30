@@ -128,7 +128,7 @@ Sound is kept, with a `withAudio` flag to drop it if Share video goes silent for
 
 The channel is `day30/video_stitcher`. Dart calls `stitch` with `id` (an int naming the job), `clips` (a list of `{path, seconds}`, where `seconds` is null to keep the whole take), `outputPath` and `withAudio`, and gets the output path back, or a `stitch_failed` error. While it works, native calls `progress` with `{id, fraction}`, from 0 to 1.
 
-The `ShareVideo` service (`lib/media/share_video.dart`) reads the chosen takes in grid order, loads each original through `CameraRoll.file`, stitches into the temporary folder, saves the result with `photo_manager` and shares it with `share_plus`. A take gone from the camera roll stops it before anything is stitched, naming the shot. Until the hand off screen exists, the test panel can run it on the newest project.
+The `ShareVideo` service (`lib/media/share_video.dart`) reads the chosen takes in grid order, loads each original through `CameraRoll.file`, stitches into the temporary folder, saves the result with `photo_manager` and shares it with `share_plus`. A take gone from the camera roll stops it before anything is stitched, naming the shot. Until the hand off screen has the button, the test panel can run it on the open project.
 
 iCloud-only originals are downloaded first, with progress. The finished video is saved to the camera roll and then shared, so it's still there if the creator closes the share sheet. It's the one video the app makes rather than points at.
 

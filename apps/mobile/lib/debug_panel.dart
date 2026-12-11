@@ -12,7 +12,7 @@ const clockSteps = [
   ('1 day', Duration(days: 1)),
 ];
 
-/// Something extra to try from the test panel, like sharing a video.
+/// Something extra to try from the test panel, like filling a shot box.
 typedef TestTool = ({String label, Future<void> Function() run});
 
 class DebugButton extends StatelessWidget {
@@ -117,10 +117,7 @@ class DebugPanel extends StatelessWidget {
                   children: [
                     for (final tool in tools)
                       OutlinedButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          tool.run();
-                        },
+                        onPressed: tool.run,
                         child: Text(tool.label),
                       ),
                   ],

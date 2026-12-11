@@ -66,7 +66,7 @@ void main() {
       roll.files[platformId] = File('/originals/${shot.title}.mov');
       await projects.addTake(shot.id, (await media.record(platformId))!.id);
     }
-    return (await projects.latest())!;
+    return projects.project(id);
   }
 
   test(
@@ -168,7 +168,7 @@ void main() {
   });
 
   test('has nothing to share without a chosen take', () async {
-    await projects.create(
+    final id = await projects.create(
       formatId: 'day-in-the-life',
       formatVersion: 1,
       title: 'Empty',
@@ -176,7 +176,7 @@ void main() {
     );
 
     await expectLater(
-      shareVideo.share((await projects.latest())!),
+      shareVideo.share(await projects.project(id)),
       throwsA(isA<NothingToShare>()),
     );
     expect(log, isEmpty);
