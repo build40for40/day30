@@ -240,10 +240,14 @@ class FakeVideoSharer implements VideoSharer {
   final List<String> log;
   final shared = <String>[];
 
+  /// Set to have the creator close the share sheet without picking.
+  bool dismiss = false;
+
   @override
-  Future<void> share(File video) async {
+  Future<bool> share(File video) async {
     log.add('share');
     shared.add(video.path);
+    return !dismiss;
   }
 }
 

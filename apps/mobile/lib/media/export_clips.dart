@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/camera_roll.dart';
-import '../data/projects_repository.dart';
+import '../data/hand_off_targets.dart';
 import 'clip_sharer.dart';
 import 'project_album.dart';
 
@@ -26,12 +26,13 @@ class ExportResult {
 
 /// Some chosen takes aren't in the camera roll any more, or won't download.
 class MissingClips implements Exception {
-  const MissingClips(this.shots);
+  const MissingClips(this.ids);
 
-  final List<String> shots;
+  /// Their camera roll ids.
+  final List<String> ids;
 
   @override
-  String toString() => 'MissingClips: ${shots.join(', ')}';
+  String toString() => 'MissingClips: ${ids.join(', ')}';
 }
 
 /// Export clips on the hand off screen: the chosen takes in a Photos album
@@ -39,60 +40,51 @@ class MissingClips implements Exception {
 /// order so Files, Dropbox and Drive keep it.
 class ExportClips {
   ExportClips({
-    required this._projects,
     required this._cameraRoll,
     required this._sharer,
     this._album = const ProjectAlbum(),
     this._tempRoot = getTemporaryDirectory,
   });
 
-  final ProjectsRepository _projects;
   final CameraRoll _cameraRoll;
   final ClipSharer _sharer;
   final ProjectAlbum _album;
   final Future<Directory> Function() _tempRoot;
 
+  /// Sends [clips] in the order given, each named [HandOffClip.name] plus
+  /// its original's extension, with the album named after [title].
   /// [onProgress] hears how far copying the takes out has got, from 0 to 1.
   /// Throws [MissingClips] before touching anything when a take is gone.
   Future<ExportResult> run(
-    int projectId, {
+    String title,
+    List<HandOffClip> clips, {
     ValueChanged<double>? onProgress,
     Rect? shareOrigin,
   }) async {
-    final project = await _projects.project(projectId);
-    final chosen = await _projects.chosenTakes(projectId);
     final missing = [
-      for (final take in chosen)
-        if (await _cameraRoll.find(take.asset.platformId) == null)
-          take.shot.title,
+      for (final clip in clips)
+        if (await _cameraRoll.find(clip.id) == null) clip.id,
     ];
     if (missing.isNotEmpty) throw MissingClips(missing);
 
-    final album = await _album.fill(project.title, [
-      for (final take in chosen) take.asset.platformId,
-    ]);
+    final album = await _album.fill(title, [for (final clip in clips) clip.id]);
 
     final folder = await Directory(
       p.join((await _tempRoot()).path, 'export-clips'),
     ).create(recursive: true).then((root) => root.createTemp('project-'));
     try {
       final files = <File>[];
-      for (final (index, take) in chosen.indexed) {
+      for (final (index, clip) in clips.indexed) {
         final original = await _cameraRoll.file(
-          take.asset.platformId,
+          clip.id,
           onDownload: onProgress == null
               ? null
-              : (progress) => onProgress((index + progress) / chosen.length),
+              : (progress) => onProgress((index + progress) / clips.length),
         );
-        if (original == null) throw MissingClips([take.shot.title]);
-        final name = clipFileName(
-          index + 1,
-          take.shot.title,
-          extension: p.extension(original.path),
-          count: chosen.length,
-        );
+        if (original == null) throw MissingClips([clip.id]);
+        final name = '${clip.name}${_extension(original.path)}';
         files.add(await original.copy(p.join(folder.path, name)));
-        onProgress?.call((index + 1) / chosen.length);
+        onProgress?.call((index + 1) / clips.length);
       }
       final sent = await _sharer.share(files, origin: shareOrigin);
       return ExportResult(clips: files.length, album: album, sent: sent);
@@ -100,28 +92,9 @@ class ExportClips {
       await folder.delete(recursive: true);
     }
   }
-}
 
-/// A take's file name, like `01 Hook, today's promise.mov`: its place in the
-/// grid, then the shot's title made safe for any file system.
-String clipFileName(
-  int number,
-  String shotTitle, {
-  required String extension,
-  int count = 0,
-}) {
-  final width = count.toString().length.clamp(2, 4);
-  final title = shotTitle
-      .replaceAll(RegExp(r'\s*:\s*'), ', ')
-      .replaceAll(RegExp(r'[/\\]'), '-')
-      .replaceAll(RegExp(r'[*?"<>|\x00-\x1f\x7f]'), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .replaceAll(RegExp(r'^[\s.,-]+|[\s.,]+$'), '');
-  final short = title.runes.length > 60
-      ? String.fromCharCodes(title.runes.take(60))
-            .replaceAll(RegExp(r'[\s.,]+$'), '')
-      : title;
-  final ext = extension.isEmpty ? '.mp4' : extension.toLowerCase();
-  final place = number.toString().padLeft(width, '0');
-  return short.isEmpty ? '$place$ext' : '$place $short$ext';
+  static String _extension(String path) {
+    final extension = p.extension(path).toLowerCase();
+    return extension.isEmpty ? '.mp4' : extension;
+  }
 }

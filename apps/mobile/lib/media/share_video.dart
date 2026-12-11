@@ -5,8 +5,7 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/camera_roll.dart';
-import '../data/database.dart';
-import '../data/projects_repository.dart';
+import '../data/hand_off_targets.dart';
 import 'video_stitcher.dart';
 
 abstract interface class VideoSaver {
@@ -22,17 +21,22 @@ class PhotoManagerVideoSaver implements VideoSaver {
 }
 
 abstract interface class VideoSharer {
-  /// Completes once the share sheet has closed.
-  Future<void> share(File video);
+  /// Completes once the share sheet has closed, with false when the creator
+  /// closed it without picking anywhere.
+  Future<bool> share(File video);
 }
 
 class SharePlusVideoSharer implements VideoSharer {
   const SharePlusVideoSharer();
 
   @override
-  Future<void> share(File video) => SharePlus.instance.share(
-    ShareParams(files: [XFile(video.path, mimeType: 'video/mp4')]),
-  );
+  Future<bool> share(File video) async {
+    final result = await SharePlus.instance.share(
+      ShareParams(files: [XFile(video.path, mimeType: 'video/mp4')]),
+    );
+    // Unavailable means the phone can't say what the creator picked.
+    return result.status != ShareResultStatus.dismissed;
+  }
 }
 
 enum ShareVideoStage { downloading, stitching, saving, sharing }
@@ -46,24 +50,24 @@ class NothingToShare implements Exception {
   const NothingToShare();
 
   @override
-  String toString() => 'NothingToShare: no shot has a chosen take';
+  String toString() => 'NothingToShare: no clips to join';
 }
 
 /// A chosen take whose video the camera roll can no longer give us.
 class MissingTake implements Exception {
-  const MissingTake(this.shot);
+  const MissingTake(this.id);
 
-  final Shot shot;
+  /// Its camera roll id.
+  final String id;
 
   @override
-  String toString() => 'MissingTake: no video for "${shot.title}"';
+  String toString() => 'MissingTake: no video for $id';
 }
 
 /// Joins a project's chosen takes into one video, saves it to the camera
 /// roll and opens the share sheet with it.
 class ShareVideo {
   ShareVideo({
-    required this._projects,
     required this._cameraRoll,
     required this._stitcher,
     required this._tempDir,
@@ -71,47 +75,47 @@ class ShareVideo {
     this._sharer = const SharePlusVideoSharer(),
   });
 
-  final ProjectsRepository _projects;
   final CameraRoll _cameraRoll;
   final VideoStitcher _stitcher;
   final Future<Directory> Function() _tempDir;
   final VideoSaver _saver;
   final VideoSharer _sharer;
 
-  /// Returns the stitched file. Throws [NothingToShare], [MissingTake] or
-  /// [StitchException], and saves and shares nothing when it does.
-  Future<File> share(
-    Project project, {
+  /// Joins [clips] in the order given, each cut to its
+  /// [HandOffClip.length], into a video named after [title]. Returns the
+  /// video and whether the creator picked somewhere in the share sheet.
+  /// Throws [NothingToShare], [MissingTake] or [StitchException], and saves
+  /// and shares nothing when it does.
+  Future<({File video, bool sent})> share(
+    String title,
+    List<HandOffClip> clips, {
     bool withAudio = true,
     ShareVideoProgress? onProgress,
   }) async {
-    final takes = await _projects.chosenTakes(project.id);
-    if (takes.isEmpty) throw const NothingToShare();
+    if (clips.isEmpty) throw const NothingToShare();
 
-    final clips = <StitchClip>[];
-    for (final (index, take) in takes.indexed) {
-      onProgress?.call(ShareVideoStage.downloading, index / takes.length);
+    final takes = <StitchClip>[];
+    for (final (index, clip) in clips.indexed) {
+      onProgress?.call(ShareVideoStage.downloading, index / clips.length);
       final file = await _cameraRoll.file(
-        take.asset.platformId,
+        clip.id,
         onDownload: (fraction) => onProgress?.call(
           ShareVideoStage.downloading,
-          (index + fraction) / takes.length,
+          (index + fraction) / clips.length,
         ),
       );
-      if (file == null) throw MissingTake(take.shot);
-      clips.add(
-        StitchClip(path: file.path, duration: take.shot.targetDuration),
-      );
+      if (file == null) throw MissingTake(clip.id);
+      takes.add(StitchClip(path: file.path, duration: clip.length));
     }
 
     final dir = Directory(p.join((await _tempDir()).path, 'share_video'));
     if (await dir.exists()) await dir.delete(recursive: true);
     await dir.create(recursive: true);
-    final name = '${_fileName(project.title)}.mp4';
+    final name = '${_fileName(title)}.mp4';
 
     onProgress?.call(ShareVideoStage.stitching, 0);
     final video = await _stitcher.stitch(
-      clips,
+      takes,
       p.join(dir.path, name),
       withAudio: withAudio,
       onProgress: (fraction) =>
@@ -121,8 +125,7 @@ class ShareVideo {
     onProgress?.call(ShareVideoStage.saving, 0);
     await _saver.save(video, title: name);
     onProgress?.call(ShareVideoStage.sharing, 0);
-    await _sharer.share(video);
-    return video;
+    return (video: video, sent: await _sharer.share(video));
   }
 
   static String _fileName(String title) {
