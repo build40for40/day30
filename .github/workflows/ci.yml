@@ -136,7 +136,7 @@ jobs:
       - run: pnpm test
 
   deploy-api:
-    name: Deploy to build40for40.com/day30/api
+    name: Deploy to day30.build40for40.com
     needs: api
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

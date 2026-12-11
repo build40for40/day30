@@ -3,7 +3,7 @@
 Day 30 of 40 for 40, built live on Twitch on Friday 11 December 2026. It's a guest day with Ghita, Enterprise AI Expert, and the problem is creators who don't know what to film, or forget to. Work is tracked on the Superthread `day30` board and the "Day 30" page.
 
 - **Form factor:** a Flutter phone app for iOS and Android, plus the Cloudflare Worker it talks to.
-- **Live at:** https://build40for40.com/day30/ (landing page) and https://build40for40.com/day30/api (the app's API).
+- **Live at:** https://build40for40.com/day30/ (landing page) and https://day30.build40for40.com/api (the app's API, on its own subdomain).
 - **Licence:** MIT (`LICENSE`).
 
 Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
@@ -14,7 +14,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 - `apps/landing`: the landing page. Plain HTML in `public/day30/`, served as static assets by a Cloudflare Worker named `day30`. The folder is named after the URL path so the files match it.
 - `apps/mobile`: the Flutter app. Run Flutter commands from there. It isn't a pnpm package.
-- `workers/api`: the Worker the app talks to, named `day30-api` and served at `build40for40.com/day30/api`. Run its scripts from there with pnpm.
+- `workers/api`: the Worker the app talks to, named `day30-api` and served at `day30.build40for40.com`, a Worker custom domain that deploying creates. Run its scripts from there with pnpm.
 - `scripts/android-keystore.sh`: makes the Android release keystore and sets its repo secrets.
 - `packages/`: shared code, when a second Worker or workstream needs the same shapes.
 
@@ -23,7 +23,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 ## Commands
 
 - `pnpm dev`: the landing page at http://localhost:8787/day30/.
-- `cd workers/api && pnpm dev`: the API on :8787. Then `cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/day30/api/v1`.
+- `cd workers/api && pnpm dev`: the API on :8787. Then `cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/api/v1`.
 - `cd workers/api && pnpm test && pnpm typecheck`; `pnpm types` after changing its `wrangler.jsonc`.
 - `cd apps/mobile && dart format . && flutter analyze && flutter test`. CI fails on unformatted Dart.
 - Run wrangler as `pnpm --filter <package> wrangler <args>`, never `npx wrangler`.
@@ -31,7 +31,8 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 ## How this repo works
 
 - **Keys stay on the server.** Model and API keys are Worker secrets (`.dev.vars` locally, Cloudflare secrets in production). Nothing secret ships in the app.
-- **One API base.** Every route lives under `/day30/api/v1`. The app reads its base from `lib/config.dart`, which defaults to production and takes `--dart-define=API_BASE=...` for local dev.
+- **One API base.** Every route lives under `day30.build40for40.com/api/v1`. The app reads its base from `lib/config.dart`, which defaults to production and takes `--dart-define=API_BASE=...` for local dev.
+- **Every creator signs in.** The app uses the shared WorkOS AuthKit application's production client as a public client: hosted AuthKit in the system browser with PKCE, so no secret ships, and tokens in the Keychain or Keystore (`lib/auth/`, from Sous). WorkOS sends the browser back to `day30://auth/callback`, which is on the production client's redirect URIs. The Worker checks the access token against WorkOS's JWKS with `jose` (`src/workos.ts`) and uses its `sub`, the WorkOS user id, as the creator's id, so key anything per creator by it. Every route but sign-in needs the token.
 - **Tests never reach the network.** The app's tests swap in `http`'s `MockClient`; the Worker's run in the Workers runtime through `@cloudflare/vitest-plugin`. App tests sit in `apps/mobile/test/`, mirroring `lib/`; Worker tests sit next to their source as `*.test.ts`.
 - **The app's time comes from `lib/clock.dart`.** Never call `DateTime.now()` directly: the test panel (the bug icon, `lib/debug_panel.dart`) moves the clock ahead so timed things can be tried without waiting, and alarms booked with the phone go in at `clock.onPhone(...)`. `--dart-define=TEST_PANEL=false` leaves the panel out.
 - **App ID:** `com.build40for40.day30` on both platforms, a placeholder until the app has a name. Confirm it before any store submission.
