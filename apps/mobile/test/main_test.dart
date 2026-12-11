@@ -5,6 +5,9 @@ import 'package:day30/auth/auth_browser.dart';
 import 'package:day30/auth/auth_controller.dart';
 import 'package:day30/auth/workos_client.dart';
 import 'package:day30/clock.dart';
+import 'package:day30/data/creator_database.dart';
+import 'package:day30/data/database.dart';
+import 'package:drift/native.dart';
 import 'package:day30/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +30,8 @@ void main() {
   final now = DateTime.utc(2026, 12, 11, 12);
   late MemoryTokenStore store;
   late ClosedBrowser browser;
+  late CreatorDatabase database;
+  late List<String> opened;
 
   Widget app({int meStatus = 200}) {
     final auth = AuthController(
@@ -49,16 +54,25 @@ void main() {
         return http.Response(jsonEncode({'user_id': fakeUser.id}), meStatus);
       }),
     );
+    database = CreatorDatabase(
+      auth.states,
+      open: (userId) {
+        opened.add(userId);
+        return AppDatabase(NativeDatabase.memory());
+      },
+    );
     return Day30App(
       auth: auth,
       api: api,
       clock: Clock(phone: () => now),
+      database: database,
     );
   }
 
   setUp(() {
     store = MemoryTokenStore();
     browser = ClosedBrowser();
+    opened = [];
   });
 
   testWidgets('asks a new creator to sign in', (tester) async {
@@ -79,12 +93,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hi, Alex'), findsOneWidget);
+    expect(opened, [fakeUser.id]);
+    expect(database.current, isNotNull);
 
     await tester.tap(find.byKey(const Key('sign-out')));
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsOneWidget);
     expect(store.tokens, isNull);
+    expect(database.current, isNull);
   });
 
   testWidgets('offers a retry when the Worker fails', (tester) async {
