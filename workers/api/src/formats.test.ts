@@ -21,6 +21,23 @@ describe("formats", () => {
     }
   });
 
+  it.each(formats)("$name keeps coverage optional and short", (format) => {
+    for (const shot of format.shots) {
+      expect((shot.angles ?? []).length).toBeLessThanOrEqual(2);
+      for (const angle of shot.angles ?? []) {
+        expect(angle.label.split(" ").length).toBeLessThanOrEqual(2);
+        expect(angle.direction).not.toBe("");
+      }
+      expect((shot.setup ?? []).length).toBeLessThanOrEqual(3);
+      for (const line of shot.setup ?? []) expect(line).not.toBe("");
+      if (shot.prep !== undefined) expect(shot.prep).not.toBe("");
+    }
+  });
+
+  it.each(formats)("$name asks for another version of the hook", (format) => {
+    expect(format.shots[0].angles?.length).toBeGreaterThan(0);
+  });
+
   it("makes day in the life nine shots and 30 seconds", () => {
     const format = formats.find((format) => format.id === "day-in-the-life")!;
     expect(format.shots).toHaveLength(9);
