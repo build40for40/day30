@@ -27,7 +27,7 @@
       /* Halftone: a dot screen in the flavour's ink, fading out, like a magazine print */
       .dots { position: absolute; pointer-events: none; background-image: radial-gradient(currentColor 28%, transparent 32%); background-size: 9px 9px; opacity: 0.16; }
 
-      .hero { position: relative; overflow: hidden; border-radius: var(--radius-panel); background: var(--flavour-tint); color: var(--flavour-ink); padding: var(--space-6) var(--space-4) var(--space-5); display: grid; gap: var(--space-5); grid-template-areas: "copy" "phone" "reset" "steps"; }
+      .hero { position: relative; overflow: hidden; margin-inline: calc(50% - 50vw); border-radius: 0; background: var(--flavour-tint); color: var(--flavour-ink); padding: var(--space-6) var(--space-4) var(--space-5); display: grid; gap: var(--space-5); grid-template-areas: "copy" "phone" "reset" "steps"; }
       .hero .dots { inset: 30% -20% -10% 30%; -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); }
       .hero > * { position: relative; z-index: 1; }
       .copy { grid-area: copy; }
@@ -49,7 +49,7 @@
       .btn:disabled { background: var(--mist); color: var(--graphite); border-color: var(--mist); cursor: default; transform: none; }
 
       /* The collage behind the phone: two pops, poster type and one halftone cut-out multiplied into the colour */
-      .stage { grid-area: phone; position: relative; overflow: hidden; container-type: inline-size; display: grid; place-items: center; padding: 28px 20px; border-radius: 28px; background: linear-gradient(90deg, var(--lilac) 0 44%, var(--lemon) 44% 100%); }
+      .stage { grid-area: phone; position: relative; overflow: hidden; container-type: inline-size; display: grid; place-items: center; margin-inline: calc(-1 * var(--space-4)); padding: 36px 24px; border-radius: 0; background: linear-gradient(90deg, var(--lilac) 0 44%, var(--lemon) 44% 100%); }
       .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
       .art { position: absolute; inset: 0; pointer-events: none; }
       .art .word { position: absolute; left: -0.06em; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; rotate: 180deg; font: 800 38cqw/0.8 var(--font-poster); letter-spacing: -0.05em; text-transform: uppercase; color: var(--clapper); white-space: nowrap; }
@@ -187,9 +187,12 @@
         .card img { width: 112px; right: 18px; bottom: -10px; }
       }
       @media (min-width: 900px) {
-        .hero { padding: var(--space-7) var(--space-7) var(--space-6); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6) !important; grid-template-areas: "copy phone" "steps phone" "steps reset"; column-gap: var(--space-7); row-gap: var(--space-5); align-items: start; }
-        .copy { align-self: end; }
-        .steps { align-self: start; }
+        .hero { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy phone" "steps phone"; column-gap: 0; row-gap: var(--space-5); align-items: start; }
+        .copy, .steps { margin-left: max(var(--space-6), calc(50vw - 560px + var(--space-4))); margin-right: var(--space-7); }
+        .copy { align-self: end; padding-top: var(--space-7); }
+        .steps { align-self: start; margin-bottom: var(--space-7); }
+        .stage { margin: 0; align-self: stretch; padding: 72px 48px 112px; }
+        .again-top { grid-area: phone; align-self: end; position: relative; z-index: 2; margin-bottom: 32px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .cam .live { animation: none; }
