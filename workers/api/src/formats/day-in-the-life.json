@@ -1,18 +1,18 @@
 {
   "id": "day-in-the-life",
-  "version": 1,
+  "version": 2,
   "name": "Day in the life",
   "summary": "Small moments from morning to night.",
   "flavour": "tangerine",
   "shots": [
-    { "title": "Hook: today's promise", "description": "Say what today is about, straight to camera.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor" },
-    { "title": "Morning ritual, hands only", "description": "Coffee, skincare or keys. Just your hands doing it.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Commute time-lapse", "description": "Prop the phone and let the journey rush past.", "seconds": 4, "anchor": "middle", "motion": "moving", "place": "outdoor" },
-    { "title": "Sitting down to work", "description": "Bag down, laptop open, from the side.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Lunch, top down", "description": "Phone flat above the plate, hands come into frame.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Midday walk, feet only", "description": "Point the phone at your feet and keep walking.", "seconds": 3, "anchor": "middle", "motion": "moving", "place": "outdoor" },
-    { "title": "The thing you made, close up", "description": "Whatever today produced, as close as it stays sharp.", "seconds": 4, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Room emptying, time-lapse", "description": "Wide shot as the room clears out for the day.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Sign-off, walking", "description": "One line to camera on your way out.", "seconds": 4, "anchor": "ending", "motion": "moving", "place": "outdoor" }
+    {"title": "Hook: today's promise", "description": "Say what today is about, straight to camera.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Shorter", "direction": "Say it again in half the words."}, {"label": "Walking", "direction": "Same line, walking towards the camera."}], "setup": ["Face the window, not away from it."]},
+    {"title": "Morning ritual, hands only", "description": "Coffee, skincare or keys. Just your hands doing it.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor"},
+    {"title": "Commute time-lapse", "description": "Prop the phone and let the journey rush past.", "seconds": 4, "anchor": "middle", "motion": "moving", "place": "outdoor", "setup": ["Prop it, don't hold it.", "Lock focus before you start.", "Leave it running at least 10 minutes."], "prep": "Commute next. Bring something to prop the phone on."},
+    {"title": "Sitting down to work", "description": "Bag down, laptop open, from the side.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor"},
+    {"title": "Lunch, top down", "description": "Phone flat above the plate, hands come into frame.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Close", "direction": "The first bite, right up close."}, {"label": "Wide", "direction": "The whole table, from where you sit."}], "setup": ["Phone flat, screen up, straight above the plate."], "prep": "Lunch soon. Grab a seat by the window."},
+    {"title": "Midday walk, feet only", "description": "Point the phone at your feet and keep walking.", "seconds": 3, "anchor": "middle", "motion": "moving", "place": "outdoor", "setup": ["Elbows in, walk slower than feels normal."]},
+    {"title": "The thing you made, close up", "description": "Whatever today produced, as close as it stays sharp.", "seconds": 4, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Wide", "direction": "You and the thing, so we see the scale."}, {"label": "Detail", "direction": "The one bit you're proudest of."}]},
+    {"title": "Room emptying, time-lapse", "description": "Wide shot as the room clears out for the day.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor", "setup": ["Prop it, don't hold it.", "Leave it running at least 20 minutes."]},
+    {"title": "Sign-off, walking", "description": "One line to camera on your way out.", "seconds": 4, "anchor": "ending", "motion": "moving", "place": "outdoor", "angles": [{"label": "Again", "direction": "Same line, one more time. Pick the best later."}]}
   ]
 }

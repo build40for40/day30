@@ -82,12 +82,20 @@ Must means today's build fails without it. Should means build it once the musts 
 | 18 | Say your ideas or plan for the day after picking a template | Should | Between the picker and the grid, the creator can talk, sees their words written down, and can skip. What they said is kept with the project |
 | 19 | The shot grid sits over a vertical camera view | Should | The grid screen is a 9:16 camera view with the summary bar and the shot boxes laid over it and a record button at the bottom, like Instagram's record screen |
 | 20 | Export to Instagram, TikTok and CapCut | Should | Share video reaches Instagram and TikTok from the share sheet, and CapCut gets the clips through Export clips or from the camera roll |
+| 21 | Ask for another angle after a take lands | Should | After a shot's main take lands, a chip above the record button offers the next angle from its `angles` that has no take yet. Tapping it records a take labelled with that angle; a shot with no angles shows no chip |
+| 22 | Setup lines for shots that are easy to get wrong | Should | A shot's `setup` lines show in its box before recording, and a time-lapse can set a reminder to stop it, timed by `lib/clock.dart` |
+| 23 | Prep advice in the reminder | Should | A shot with `prep` sends it as its reminder's text, and the reminder still opens that shot's box |
+| 24 | Angle dots on the grid | Later | A box with angles shows one dot per angle, filled once that angle has a take. The summary bar still counts only the main take |
+| 25 | Takes labelled by angle | Later | On Pick a take, a take filmed from an angle chip shows that angle's label, and the label survives closing the app |
+| 26 | A Spare shots box for B-roll | Later | The grid ends with a Spare shots box of generic B-roll that never counts towards the summary bar or blocks hand off, and Export clips sends its clips after the main ones |
 
 Requirements 18 to 20 were added by Samira on 11 December, after the first two slices were built.
 
 - **18 feeds Ghita's logic.** What the shots are for a given plan is Ghita's to define and push. The app also has a memory of things it has learnt about the creator (`lib/data/memories_repository.dart`), and the plan is read alongside it. Until that logic lands, the plan is saved and the template's fixed shots are shown.
 - **19 replaces the plain grid** from slice 3 once filming works. The data and the summary bar stay as they are.
 - **20 is requirement 12 with names on it.** The app still posts nothing itself: it opens the other app with the video or the clips.
+
+Requirements 21 to 26 are director's coverage, added on 11 December: see "Coverage" under the templates. Each has a card under "Director's coverage: options for every shot" on the `day30` board.
 
 Hand off changed on 11 December, after Samira's requirements went in. It now has two buttons, Share video and Export clips, and Export clips starts with a Photos album on iOS only, since an album there holds references but on Android means copying every take (see "Handing off" in `ARCHITECTURE.md`). Requirement 9 comes before 12 because it's the smaller build: Share video needs a platform channel on each side.
 
@@ -102,6 +110,19 @@ Every template follows the same rules:
 - Shots mix static and moving, indoor and outdoor.
 - Cuts land every 2 to 5 seconds, to match short-video pacing.
 - Each shot can carry a time of day, which sets its reminder.
+- Each shot can carry coverage (below). It's always optional.
+
+### Coverage
+
+A real assistant director makes sure every moment has options, so one bad take never leaves a hole in the edit. A template gives that in three optional fields per shot, all written by us like the shots themselves, so there's still no video analysis:
+
+- **`angles`**: up to two extra angles on the same moment, each a `label` of one or two words ("Close", "Wide", "Shorter") and a one-line `direction`. The shot box offers them after the main take lands, since the camera's already up and the creator's already there (requirement 21). A shot is filled by its main take alone, and angles never block hand off.
+- **`setup`**: up to three lines shown before recording, for shots that are easy to get wrong, like time-lapses, top down shots and walking shots (requirement 22). The app can't tell whether a time-lapse is working, so it says how to set one up instead.
+- **`prep`**: one line that only helps before the creator gets there, sent with the shot's reminder (requirement 23).
+
+Where it shows, in order of value: the chip in the shot box after a take, the setup lines in the shot box, the reminder, dots on the grid (24), labels on Pick a take (25), and a Spare shots box for B-roll (26). The template picker and hand off never show coverage: one is too early and the other too late.
+
+Start small. The hook always asks for another version, because it matters most and gets fluffed most. Beyond that, only the shots where options matter most get angles, so the creator isn't handed 27 chores instead of 9. If nobody films the extras, cut them.
 
 | Template | Shots | Grid | Running time |
 | --- | --- | --- | --- |
@@ -120,6 +141,8 @@ Every template follows the same rules:
 7. The thing you made, close up, 4s
 8. Room emptying, time-lapse, 5s
 9. Sign-off, one line, walking, 4s
+
+Coverage on day in the life: the hook asks for a shorter version and a walking one, lunch for a close up and a wide, the thing you made for a wide and a detail, and the sign-off for one more take. The hook, the two time-lapses, lunch and the walk get setup lines, and the commute and lunch get prep advice. The other two templates get coverage when they're written as data.
 
 **Voice over**
 
@@ -154,7 +177,7 @@ Each slice is one pull request that leaves `main` working. Camera, camera roll a
 9. **Say your plan** (requirement 18), saved with the project.
 10. **The grid over the camera** (requirement 19).
 11. **Share video, stitched on the phone** (requirements 12 and 20).
-12. **The other shoulds**, in the order of the table.
+12. **The other shoulds**, in the order of the table. Coverage (21 to 23) comes after reminders (13), since 23 rides on them.
 
 ## The brand on these screens
 
