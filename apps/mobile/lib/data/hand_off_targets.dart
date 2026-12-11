@@ -1,22 +1,79 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Where the chosen takes can be sent. Shotlist never posts anything itself:
-/// every destination ends in another app, with the creator in charge.
-enum ExportDestination {
-  instagram('Instagram'),
-  tiktok('TikTok'),
-  capcut('CapCut'),
-  shareSheet('Another app');
+/// One chosen take on its way out of the app.
+class HandOffClip {
+  const HandOffClip({required this.id, required this.name, this.length});
 
-  const ExportDestination(this.label);
+  /// The take's camera roll id (`localIdentifier` on iOS, the MediaStore
+  /// `_id` on Android).
+  final String id;
 
-  final String label;
+  /// What Export clips calls the file, without an extension:
+  /// `01 Hook, today's promise`. See [clipName].
+  final String name;
+
+  /// How long the shot runs, which Share video cuts the take to, from its
+  /// start. Null keeps the whole take.
+  final Duration? length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HandOffClip &&
+      other.id == id &&
+      other.name == name &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(id, name, length);
+
+  @override
+  String toString() => 'HandOffClip($id, $name, $length)';
 }
 
-/// The album or the share sheet couldn't be reached at all: access to the
-/// camera roll was refused, or the phone turned the request down.
+/// The file name that carries a clip's place in the grid out of the app:
+/// its [number] (from 1) padded so that names sort in grid order, then the
+/// shot's [title] with anything a file system refuses taken out.
+/// `clipName(1, "Hook: today's promise")` is `01 Hook, today's promise`.
+///
+/// [of] is how many clips are going, so a grid of 100 or more pads to three
+/// digits.
+String clipName(int number, String title, {int of = 0}) {
+  final width = '$of'.length < 2 ? 2 : '$of'.length;
+  var words = title
+      .replaceAll(RegExp(r'\s*:\s+'), ', ')
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (words.length > 60) words = words.substring(0, 60).trim();
+  words = words.replaceAll(RegExp(r'^\.+|[. ]+$'), '');
+  final place = '$number'.padLeft(width, '0');
+  return words.isEmpty ? place : '$place $words';
+}
+
+/// How a hand off ended when the phone didn't refuse it.
+class HandOffResult {
+  /// The share sheet took the files and the creator picked somewhere for
+  /// them to go (or the phone can't tell us whether they did).
+  const HandOffResult.sent() : sent = true, missing = const [];
+
+  /// The share sheet opened and the creator closed it without picking.
+  const HandOffResult.dismissed() : sent = false, missing = const [];
+
+  /// The camera roll no longer has these ids, so nothing was sent.
+  const HandOffResult.missing(this.missing) : sent = false;
+
+  final bool sent;
+  final List<String> missing;
+}
+
+/// The share sheet or the camera roll couldn't be reached at all: access
+/// was refused, or the phone turned the request down.
 class HandOffFailed implements Exception {
   const HandOffFailed(this.reason);
 
@@ -26,135 +83,143 @@ class HandOffFailed implements Exception {
   String toString() => 'HandOffFailed: $reason';
 }
 
-/// The ways out of the app for a finished project. Clips are named by their
-/// camera roll ids (`localIdentifier` on iOS, the MediaStore `_id` on
-/// Android), always in shot order.
-///
-/// Both calls are all or nothing. They return the ids the camera roll could
-/// no longer find: when that list isn't empty, nothing was saved or sent.
-/// They throw [HandOffFailed] when the phone refuses.
-abstract interface class HandOffTargets {
-  /// Puts the videos with [ids] into a camera roll album called [album], in
-  /// the order given.
-  Future<List<String>> saveToAlbum(String album, List<String> ids);
+/// Share video was asked for where joining takes isn't built yet. The
+/// screen checks [HandOffTargets.canShareVideo] first, so seeing this means
+/// something called [HandOffTargets.shareVideo] without looking.
+class ShareVideoNotBuilt implements Exception {
+  const ShareVideoNotBuilt();
 
-  /// Hands the videos with [ids] to [destination], in the order given.
-  Future<List<String>> send(List<String> ids, ExportDestination destination);
+  @override
+  String toString() =>
+      "ShareVideoNotBuilt: joining takes on the phone isn't built yet";
 }
 
-/// The real thing: `photo_manager` for the album, `share_plus` for sending.
+/// The two ways out of the app for a finished project. Both end in the
+/// system share sheet, where the creator picks the app: Shotlist never
+/// posts anything itself. See "Handing off" in ARCHITECTURE.md.
+///
+/// Clips are always given in grid order. Both calls are all or nothing:
+/// when the camera roll has lost a clip the result names it and nothing is
+/// sent. They throw [HandOffFailed] when the phone refuses.
+abstract interface class HandOffTargets {
+  /// Whether [shareVideo] can do its job here. False until the native
+  /// joiner lands, and the screen says so instead of offering the button.
+  bool get canShareVideo;
+
+  /// Export clips: every clip as its own file, named [HandOffClip.name]
+  /// plus the original's extension, sent through the share sheet together.
+  Future<HandOffResult> exportClips(List<HandOffClip> clips);
+
+  /// Share video: the clips joined into one 9:16 MP4 called [title], each
+  /// cut to its [HandOffClip.length], saved to the camera roll and sent
+  /// through the share sheet. [onProgress] hears how far the joining has
+  /// got, from 0 to 1.
+  ///
+  /// Throws [ShareVideoNotBuilt] when [canShareVideo] is false.
+  Future<HandOffResult> shareVideo(
+    List<HandOffClip> clips, {
+    required String title,
+    void Function(double progress)? onProgress,
+  });
+}
+
+/// The real thing: `photo_manager` to read the takes out of the camera
+/// roll, `share_plus` for the share sheet.
 ///
 /// None of this can be proven without a phone. See "To check on a real
 /// phone" in ARCHITECTURE.md.
 class PhoneHandOffTargets implements HandOffTargets {
   const PhoneHandOffTargets();
 
-  /// On iOS the album is a real Photos album and the videos are added to it
-  /// by reference, one at a time so the album keeps shot order. An album
-  /// with the same name is reused, and a video already in it is left alone.
-  ///
-  /// Android has no albums, only folders, so each video is copied into
-  /// `Movies/<album>`, which gallery apps and editors list as an album. The
-  /// copies are new files with new ids (the originals stay where they are),
-  /// they take up space, and saving the same project twice copies them
-  /// twice. They are written in shot order, so a picker sorted by date added
-  /// shows them in order or exactly reversed.
-  ///
-  /// Whether CapCut's, Instagram's or TikTok's picker keeps the album's
-  /// order is unproven: they may sort by when each clip was filmed.
+  /// Joining takes needs native code on each platform (the `VideoStitcher`
+  /// in ARCHITECTURE.md), which isn't built. When it is, it plugs in here
+  /// and in [shareVideo], and nothing in the screen has to change.
   @override
-  Future<List<String>> saveToAlbum(String album, List<String> ids) async {
-    try {
-      final (assets, missing) = await _resolve(ids);
-      if (missing.isNotEmpty) return missing;
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final folder =
-            'Movies/${album.replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ')}';
-        for (final asset in assets) {
-          final file = await asset.originFile;
-          if (file == null) return [asset.id];
-          await PhotoManager.editor.saveVideo(
-            file,
-            title: await asset.titleAsync,
-            relativePath: folder,
-          );
-        }
-        return [];
-      }
-      final albums = await PhotoManager.getAssetPathList(hasAll: false);
-      final path =
-          albums.where((path) => path.name == album).firstOrNull ??
-          await PhotoManager.editor.darwin.createAlbum(album);
-      if (path == null) throw const HandOffFailed("couldn't make the album");
-      for (final asset in assets) {
-        await PhotoManager.editor.copyAssetToPath(
-          asset: asset,
-          pathEntity: path,
-        );
-      }
-      return [];
-    } on HandOffFailed {
-      rethrow;
-    } catch (error) {
-      throw HandOffFailed('$error');
-    }
-  }
+  bool get canShareVideo => false;
 
-  /// Every destination opens the system share sheet with the videos in shot
-  /// order, and the creator picks the app there. Instagram, TikTok and
-  /// CapCut have no documented way for another app to hand them several
-  /// clips directly (see "Handing off to editors" in ARCHITECTURE.md), and
-  /// `share_plus` can't aim the sheet at one app, so [destination] changes
-  /// nothing here yet. It's in the interface so a direct route (TikTok's
-  /// Share Kit, a CapCut template link) can be added per app later.
+  /// Each take is copied out of the camera roll into a temporary folder
+  /// under its numbered name, and the copies go to the share sheet together.
+  /// The folder is emptied before each export and once the sheet closes.
   ///
-  /// Unproven on a phone: whether each app shows up in the sheet for several
-  /// videos, and whether it keeps their order.
+  /// The copy keeps the original's extension (an iPhone's `.MOV` stays
+  /// `.MOV`): the file isn't re-encoded, so calling it `.mp4` would be
+  /// wrong.
   ///
-  /// The share sheet needs files, so each video is read out of the camera
-  /// roll first. On iOS that can mean downloading the original from iCloud,
-  /// with no progress shown, and both platforms make temporary copies.
+  /// On iOS reading a take can mean downloading the original from iCloud,
+  /// with no progress shown. The copies need as much free space as the
+  /// takes themselves until the sheet closes.
+  ///
+  /// Unproven on a phone: which apps show up in the sheet for several
+  /// videos, and whether each keeps the names.
   @override
-  Future<List<String>> send(
-    List<String> ids,
-    ExportDestination destination,
-  ) async {
+  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
+    Directory? folder;
     try {
-      final (assets, missing) = await _resolve(ids);
-      if (missing.isNotEmpty) return missing;
+      final assets = <AssetEntity>[];
+      final missing = <String>[];
+      for (final clip in clips) {
+        final asset = await AssetEntity.fromId(clip.id);
+        asset == null ? missing.add(clip.id) : assets.add(asset);
+      }
+      if (missing.isNotEmpty) return HandOffResult.missing(missing);
+
+      folder = Directory(
+        p.join((await getTemporaryDirectory()).path, 'export-clips'),
+      );
+      if (folder.existsSync()) await folder.delete(recursive: true);
+      await folder.create(recursive: true);
+
       final files = <XFile>[];
-      for (final asset in assets) {
-        final file = await asset.originFile;
-        if (file == null) return [asset.id];
-        files.add(XFile(file.path));
+      for (final (index, clip) in clips.indexed) {
+        final original = await assets[index].originFile;
+        if (original == null) return HandOffResult.missing([clip.id]);
+        final name = '${clip.name}${p.extension(original.path)}';
+        final copy = await original.copy(p.join(folder.path, name));
+        files.add(XFile(copy.path, name: name));
       }
-      await SharePlus.instance.share(ShareParams(files: files));
-      return [];
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: files,
+          fileNameOverrides: [for (final file in files) file.name],
+        ),
+      );
+      // "Unavailable" means the phone can't say what the creator did with
+      // the sheet, which is counted as sent.
+      return result.status == ShareResultStatus.dismissed
+          ? const HandOffResult.dismissed()
+          : const HandOffResult.sent();
     } catch (error) {
       throw HandOffFailed('$error');
+    } finally {
+      try {
+        if (folder != null && folder.existsSync()) {
+          await folder.delete(recursive: true);
+        }
+      } on FileSystemException {
+        // The next export clears it.
+      }
     }
   }
 
-  static Future<(List<AssetEntity>, List<String>)> _resolve(
-    List<String> ids,
-  ) async {
-    final assets = <AssetEntity>[];
-    final missing = <String>[];
-    for (final id in ids) {
-      final asset = await AssetEntity.fromId(id);
-      asset == null ? missing.add(id) : assets.add(asset);
-    }
-    return (assets, missing);
-  }
+  @override
+  Future<HandOffResult> shareVideo(
+    List<HandOffClip> clips, {
+    required String title,
+    void Function(double progress)? onProgress,
+  }) => throw const ShareVideoNotBuilt();
 }
 
 /// Remembers what it was asked to do, standing in for the phone in tests.
+/// Unlike the phone, it can share a video.
 class FakeHandOffTargets implements HandOffTargets {
-  /// Every album saved, as its name and the ids in the order given.
-  final albums = <({String album, List<String> ids})>[];
+  @override
+  bool canShareVideo = true;
 
-  /// Every send, as its destination and the ids in the order given.
-  final sent = <({ExportDestination destination, List<String> ids})>[];
+  /// Every Export clips, as the clips in the order given.
+  final exported = <List<HandOffClip>>[];
+
+  /// Every Share video, as its title and the clips in the order given.
+  final videos = <({String title, List<HandOffClip> clips})>[];
 
   /// Ids the pretend camera roll has lost.
   final gone = <String>{};
@@ -162,24 +227,48 @@ class FakeHandOffTargets implements HandOffTargets {
   /// Set to make the next calls fail the way a refused permission does.
   HandOffFailed? failure;
 
-  @override
-  Future<List<String>> saveToAlbum(String album, List<String> ids) async {
+  /// Set to have the creator close the share sheet without picking.
+  bool dismiss = false;
+
+  /// What the pretend joiner reports to `onProgress`, in order.
+  List<double> progress = const [0.5, 1];
+
+  /// Set to keep Share video joining, after its [progress] has been
+  /// reported, until this completes.
+  Completer<void>? joining;
+
+  HandOffResult? _refusal(List<HandOffClip> clips) {
     if (failure case final failure?) throw failure;
-    final missing = ids.where(gone.contains).toList();
-    if (missing.isEmpty) albums.add((album: album, ids: List.of(ids)));
-    return missing;
+    final missing = [
+      for (final clip in clips)
+        if (gone.contains(clip.id)) clip.id,
+    ];
+    return missing.isEmpty ? null : HandOffResult.missing(missing);
   }
 
   @override
-  Future<List<String>> send(
-    List<String> ids,
-    ExportDestination destination,
-  ) async {
-    if (failure case final failure?) throw failure;
-    final missing = ids.where(gone.contains).toList();
-    if (missing.isEmpty) {
-      sent.add((destination: destination, ids: List.of(ids)));
+  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
+    if (_refusal(clips) case final refusal?) return refusal;
+    if (dismiss) return const HandOffResult.dismissed();
+    exported.add(List.of(clips));
+    return const HandOffResult.sent();
+  }
+
+  @override
+  Future<HandOffResult> shareVideo(
+    List<HandOffClip> clips, {
+    required String title,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (!canShareVideo) throw const ShareVideoNotBuilt();
+    if (_refusal(clips) case final refusal?) return refusal;
+    for (final step in progress) {
+      onProgress?.call(step);
     }
-    return missing;
+    await joining?.future;
+    if (failure case final failure?) throw failure;
+    if (dismiss) return const HandOffResult.dismissed();
+    videos.add((title: title, clips: List.of(clips)));
+    return const HandOffResult.sent();
   }
 }
