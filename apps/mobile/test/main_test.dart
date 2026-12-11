@@ -119,4 +119,35 @@ void main() {
 
     expect(find.text('Try again'), findsOneWidget);
   });
+
+  testWidgets('opens a template as a grid and keeps its progress', (
+    tester,
+  ) async {
+    store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 shots'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('test-panel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fill the next box'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('back-to-templates')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a template'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
 }
