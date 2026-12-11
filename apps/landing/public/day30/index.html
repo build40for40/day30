@@ -48,7 +48,18 @@
       .btn:active { transform: scale(0.98); }
       .btn:disabled { background: var(--mist); color: var(--graphite); border-color: var(--mist); cursor: default; transform: none; }
 
-      .phone { grid-area: phone; width: min(100%, 360px); justify-self: center; padding: 10px; border-radius: 52px; background: var(--clapper); }
+      /* The collage behind the phone: two pops, poster type and one halftone cut-out multiplied into the colour */
+      .stage { grid-area: phone; position: relative; overflow: hidden; container-type: inline-size; display: grid; place-items: center; padding: 28px 20px; border-radius: 28px; background: linear-gradient(90deg, var(--lilac) 0 44%, var(--lemon) 44% 100%); }
+      .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+      .art { position: absolute; inset: 0; pointer-events: none; }
+      .art .word { position: absolute; left: -0.06em; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; rotate: 180deg; font: 800 38cqw/0.8 var(--font-poster); letter-spacing: -0.05em; text-transform: uppercase; color: var(--clapper); white-space: nowrap; }
+      .art .cut { position: absolute; right: -10%; bottom: -6%; width: 56%; height: auto; rotate: -6deg; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.1); }
+      .art .dotline { position: absolute; opacity: 0.7; }
+      .art .dotline.h { left: 0; right: 0; top: 14%; border-top: 3px dotted var(--matcha-ink); }
+      .art .dotline.v { top: 0; bottom: 0; left: 44%; border-left: 3px dotted var(--matcha-ink); }
+      .art .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--white); stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: 0.85; }
+      .art .lines path { vector-effect: non-scaling-stroke; }
+      .phone { position: relative; z-index: 1; width: min(100%, 330px); padding: 10px; border-radius: 52px; background: var(--clapper); box-shadow: 0 24px 60px rgb(17 17 17 / 0.28); }
 
       /* Inside the phone: sizes in u are phone points, 390 wide */
       .scr { --u: calc(100cqw / 390); container-type: inline-size; position: relative; aspect-ratio: 390 / 844; overflow: hidden; border-radius: 42px; background: var(--white); color: var(--clapper); font-family: var(--font-sans); user-select: none; -webkit-user-select: none; }
@@ -176,7 +187,7 @@
         .card img { width: 112px; right: 18px; bottom: -10px; }
       }
       @media (min-width: 900px) {
-        .hero { padding: var(--space-7) var(--space-7) var(--space-6); grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: "copy phone" "steps phone" "steps reset"; column-gap: var(--space-7); row-gap: var(--space-5); align-items: start; }
+        .hero { padding: var(--space-7) var(--space-7) var(--space-6); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6) !important; grid-template-areas: "copy phone" "steps phone" "steps reset"; column-gap: var(--space-7); row-gap: var(--space-5); align-items: start; }
         .copy { align-self: end; }
         .steps { align-self: start; }
       }
@@ -209,6 +220,14 @@
           <li><div><b>Get nudged at the right time</b><span>"Lunch soon. Grab a seat by the window."</span></div></li>
           <li><div><b>Share and export</b><span>One video to post, or every clip to edit.</span></div></li>
         </ol>
+        <div class="stage">
+          <div class="art" aria-hidden="true">
+            <span class="word">Action</span>
+            <img class="cut" src="/day30/img/megaphone.png" alt="" width="480" height="720">
+            <span class="dotline h"></span>
+            <span class="dotline v"></span>
+            <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M-10 18 C 30 2, 70 40, 110 22" /><path d="M-10 92 C 20 70, 60 110, 110 74" /></svg>
+          </div>
         <div class="phone">
           <div class="scr" id="scr">
             <span class="island" aria-hidden="true"></span>
@@ -253,6 +272,7 @@
               </div>
             </div>
           </div>
+        </div>
         </div>
         <button class="btn again-top" id="reset" type="button">Start over</button>
       </section>
