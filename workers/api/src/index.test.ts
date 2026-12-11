@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Format } from "./formats";
 import { mockWorkos, signToken } from "./testing";
 
 const call = (path: string, init?: RequestInit) => exports.default.fetch(`https://day30.build40for40.com${path}`, init);
@@ -30,6 +31,18 @@ describe("api", () => {
     const response = await call("/api/v1/me", { method: "POST" });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET");
+  });
+
+  it("serves the formats to a signed-in creator on GET /formats", async () => {
+    const response = await call("/api/v1/formats", await signedIn());
+    expect(response.status).toBe(200);
+    const { formats } = await response.json<{ formats: Format[] }>();
+    expect(formats.map((format) => format.id)).toEqual(["day-in-the-life"]);
+  });
+
+  it("refuses /formats without a valid token, and anything but GET", async () => {
+    expect((await call("/api/v1/formats")).status).toBe(401);
+    expect((await call("/api/v1/formats", { method: "POST" })).status).toBe(405);
   });
 
   it("404s anything else", async () => {

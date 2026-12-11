@@ -89,4 +89,38 @@ void main() {
       throwsA(isA<ApiException>().having((e) => e.status, 'status', 503)),
     );
   });
+
+  test('reads the templates in the order the Worker serves them', () async {
+    final formats = await apiAnswering([
+      ok({
+        'formats': [
+          fakeFormatJson(),
+          fakeFormatJson(id: 'voice-over', name: 'Voice over'),
+        ],
+      }),
+    ]).formats();
+
+    expect(requests.single.url.path, '/api/v1/formats');
+    expect(formats.map((format) => format.id), [
+      'day-in-the-life',
+      'voice-over',
+    ]);
+  });
+
+  test("treats templates it can't read as a server error", () async {
+    final api = apiAnswering([
+      ok({
+        'formats': [
+          {'id': 'broken'},
+        ],
+      }),
+    ]);
+
+    await expectLater(
+      api.formats(),
+      throwsA(
+        isA<ApiException>().having((e) => e.error, 'error', ApiError.server),
+      ),
+    );
+  });
 }

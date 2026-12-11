@@ -120,3 +120,42 @@ class FakeCameraRoll implements CameraRoll {
       if (video.fingerprint.takenAt == fingerprint.takenAt) video,
   ];
 }
+
+/// Day in the life as the Worker serves it, cut down to three shots.
+Map<String, Object?> fakeFormatJson({
+  String id = 'day-in-the-life',
+  String name = 'Day in the life',
+  int version = 1,
+}) => {
+  'id': id,
+  'version': version,
+  'name': name,
+  'summary': 'Small moments from morning to night.',
+  'flavour': 'tangerine',
+  'shots': [
+    {
+      'title': "Hook: today's promise",
+      'description': 'Say what today is about, straight to camera.',
+      'seconds': 3,
+      'anchor': 'hook',
+      'motion': 'still',
+      'place': 'indoor',
+    },
+    {
+      'title': 'Commute time-lapse',
+      'description': 'Prop the phone and let the journey rush past.',
+      'seconds': 4,
+      'anchor': 'middle',
+      'motion': 'moving',
+      'place': 'outdoor',
+    },
+    {
+      'title': 'Sign-off, walking',
+      'description': 'One line to camera on your way out.',
+      'seconds': 4,
+      'anchor': 'ending',
+      'motion': 'moving',
+      'place': 'outdoor',
+    },
+  ],
+};

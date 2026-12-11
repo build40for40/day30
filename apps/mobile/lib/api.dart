@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'auth/workos_client.dart';
+import 'templates.dart';
 
 abstract interface class AccessTokenSource {
   /// A token that isn't about to expire, or null when signed out.
@@ -57,6 +58,19 @@ class Api {
   final http.Client _client;
 
   Future<Me> me() async => Me.fromJson(await _get('/me'));
+
+  /// The templates the creator can pick from, in picker order.
+  Future<List<Template>> formats() async {
+    final body = await _get('/formats');
+    try {
+      return [
+        for (final format in body['formats'] as List)
+          Template.fromJson(format as Map<String, Object?>),
+      ];
+    } on TypeError {
+      throw const ApiException(ApiError.server, status: 200);
+    }
+  }
 
   /// Sends with a fresh token, refreshing once on a 401.
   Future<Map<String, Object?>> _get(String path) async {

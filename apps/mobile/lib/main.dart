@@ -10,7 +10,10 @@ import 'auth/workos_client.dart';
 import 'clock.dart';
 import 'config.dart';
 import 'data/creator_database.dart';
+import 'data/formats_repository.dart';
 import 'debug_panel.dart';
+import 'template_picker.dart';
+import 'theme.dart';
 
 void main() {
   final clock = Clock();
@@ -65,8 +68,9 @@ class _Day30AppState extends State<Day30App> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Day 30',
+      title: 'Shotlist',
       debugShowCheckedModeBanner: false,
+      theme: shotlistTheme(),
       home: StreamBuilder<AuthState>(
         stream: widget.auth.states,
         initialData: widget.auth.state,
@@ -79,6 +83,7 @@ class _Day30AppState extends State<Day30App> {
             auth: widget.auth,
             user: user,
             clock: widget.clock,
+            database: widget.database,
           ),
           final SignedOut state => SignInScreen(
             auth: widget.auth,
@@ -126,10 +131,10 @@ class SignInScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Day 30', style: text.headlineMedium),
+                      Text('Shotlist', style: text.headlineMedium),
                       const SizedBox(height: 8),
                       const Text(
-                        'Sign in so your shot lists stay yours.',
+                        'Sign in to see your templates and shot lists.',
                         textAlign: TextAlign.center,
                       ),
                       if (error != null) ...[
@@ -172,98 +177,54 @@ class SignInScreen extends StatelessWidget {
   };
 }
 
-class HomeScreen extends StatefulWidget {
+/// Home for a signed-in creator: the template picker.
+class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.api,
     required this.auth,
     required this.user,
     required this.clock,
+    required this.database,
   });
 
   final Api api;
   final AuthController auth;
   final AuthUser user;
   final Clock clock;
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  late Future<Me> _me;
-
-  @override
-  void initState() {
-    super.initState();
-    _me = widget.api.me();
-  }
-
-  void _retry() {
-    setState(() {
-      _me = widget.api.me();
-    });
-  }
+  final CreatorDatabase database;
 
   @override
   Widget build(BuildContext context) {
+    final db = database.current;
     return Scaffold(
       appBar: AppBar(
         actions: [
-          DebugButton(clock: widget.clock),
+          DebugButton(clock: clock),
           IconButton(
             key: const Key('sign-out'),
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: widget.auth.signOut,
+            onPressed: auth.signOut,
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            TestClockBanner(clock: widget.clock),
+            TestClockBanner(clock: clock),
             Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: FutureBuilder(future: _me, builder: _show),
-                ),
-              ),
+              child: db == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : TemplatePicker(
+                      key: ValueKey(user.id),
+                      api: api,
+                      formats: FormatsRepository(db, clock),
+                    ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _show(BuildContext context, AsyncSnapshot<Me> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
-      return const CircularProgressIndicator();
-    }
-    if (snapshot.hasError) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text("Couldn't reach the Worker."),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _retry, child: const Text('Try again')),
-        ],
-      );
-    }
-    final user = widget.user;
-    final name = user.firstName ?? user.email ?? 'you';
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Hi, $name',
-          style: Theme.of(context).textTheme.headlineMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        const Text("You're signed in.", textAlign: TextAlign.center),
-      ],
     );
   }
 }
