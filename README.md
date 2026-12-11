@@ -6,8 +6,8 @@ A 40 for 40 phone app, built with guest Ghita. Day 30 of [40 for 40](https://bui
 
 ```
 apps/landing/         the landing page at build40for40.com/day30/
-apps/mobile/          Flutter app: WorkOS sign-in, a home screen that checks the Worker knows who you are, plus a test panel that moves the app's clock
-workers/api/          Worker at day30.build40for40.com: GET /api/v1/me, for signed-in creators only
+apps/mobile/          Flutter app: WorkOS sign-in, a template picker fed by the Worker, the creator's SQLite database, plus a test panel that moves the app's clock
+workers/api/          Worker at day30.build40for40.com: GET /api/v1/me and GET /api/v1/formats (the templates, JSON files in src/formats/), for signed-in creators only
 scripts/              android-keystore.sh: makes the release keystore and sets its repo secrets
 ```
 

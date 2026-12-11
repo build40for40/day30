@@ -33,7 +33,7 @@ void main() {
   late CreatorDatabase database;
   late List<String> opened;
 
-  Widget app({int meStatus = 200}) {
+  Widget app({int formatsStatus = 200}) {
     final auth = AuthController(
       workos: WorkosClient(
         clientId: 'client_fake',
@@ -50,8 +50,13 @@ void main() {
       base: Uri.parse('https://day30.build40for40.com/api/v1'),
       tokens: auth,
       client: MockClient((request) async {
-        expect(request.url.path, '/api/v1/me');
-        return http.Response(jsonEncode({'user_id': fakeUser.id}), meStatus);
+        expect(request.url.path, '/api/v1/formats');
+        return http.Response(
+          jsonEncode({
+            'formats': [fakeFormatJson()],
+          }),
+          formatsStatus,
+        );
       }),
     );
     database = CreatorDatabase(
@@ -87,12 +92,15 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
-  testWidgets('greets a signed-in creator and signs them out', (tester) async {
+  testWidgets('shows a signed-in creator the templates and signs them out', (
+    tester,
+  ) async {
     store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
-    expect(find.text('Hi, Alex'), findsOneWidget);
+    expect(find.text('Pick a template'), findsOneWidget);
+    expect(find.text('Day in the life'), findsOneWidget);
     expect(opened, [fakeUser.id]);
     expect(database.current, isNotNull);
 
@@ -106,7 +114,7 @@ void main() {
 
   testWidgets('offers a retry when the Worker fails', (tester) async {
     store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
-    await tester.pumpWidget(app(meStatus: 503));
+    await tester.pumpWidget(app(formatsStatus: 503));
     await tester.pumpAndSettle();
 
     expect(find.text('Try again'), findsOneWidget);
