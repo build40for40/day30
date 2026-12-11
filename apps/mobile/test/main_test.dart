@@ -7,6 +7,7 @@ import 'package:day30/auth/workos_client.dart';
 import 'package:day30/clock.dart';
 import 'package:day30/data/creator_database.dart';
 import 'package:day30/data/database.dart';
+import 'package:day30/format_plan.dart';
 import 'package:drift/native.dart';
 import 'package:day30/main.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,10 @@ void main() {
   late CreatorDatabase database;
   late List<String> opened;
 
-  Widget app({int formatsStatus = 200}) {
+  Widget app({
+    int formatsStatus = 200,
+    Future<http.Response> Function(http.Request)? onPlan,
+  }) {
     final auth = AuthController(
       workos: WorkosClient(
         clientId: 'client_fake',
@@ -50,6 +54,9 @@ void main() {
       base: Uri.parse('https://day30.build40for40.com/api/v1'),
       tokens: auth,
       client: MockClient((request) async {
+        if (request.url.path == '/api/v1/plan' && onPlan != null) {
+          return onPlan(request);
+        }
         expect(request.url.path, '/api/v1/formats');
         return http.Response(
           jsonEncode({
@@ -66,6 +73,7 @@ void main() {
         return AppDatabase(NativeDatabase.memory());
       },
     );
+    addTearDown(database.dispose);
     return Day30App(
       auth: auth,
       api: api,
@@ -150,4 +158,76 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
   });
+
+  testWidgets(
+    'uses a chosen format and shows the hook, script and timed shots',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
+      var count = 0;
+      const idea = 'Pack mugs at my ceramics studio';
+      await tester.pumpWidget(
+        app(
+          onPlan: (request) async {
+            count++;
+            expect(request.method, 'POST');
+            expect(jsonDecode(utf8.decode(request.bodyBytes)), {
+              'idea': idea,
+              'format': 'day-in-the-life-talking-head',
+            });
+            return http.Response.bytes(
+              utf8.encode(jsonEncode(fakeReelPlan)),
+              200,
+              headers: {'Content-Type': 'application/json; charset=utf-8'},
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pick a template'), findsOneWidget);
+      await tester.tap(find.text('Format Scraper'));
+      await tester.pumpAndSettle();
+
+      final submit = find.text('Build my Reel plan');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('Add a Reel idea to get started.'), findsOneWidget);
+      expect(count, 0);
+
+      await tester.tap(find.byType(DropdownButtonFormField<ReelFormat>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Day in the life + talking head').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('reel-idea-field')), idea);
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(count, 1);
+      expect(find.text('15.5s · 5 shots'), findsOneWidget);
+      expect(
+        find.text('Two packing methods. One protects the handle.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Read the script'));
+      await tester.pumpAndSettle();
+      expect(find.text(fakeReelPlan['script'] as String), findsOneWidget);
+      await tester.drag(
+        find.byKey(const ValueKey('reel-plan')),
+        const Offset(0, -320),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('reel-shot-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('0:03–0:06.5 · 3.5s · Jump cut'), findsOneWidget);
+      expect(
+        find.text('Overhead. Lower the mug into the empty box.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

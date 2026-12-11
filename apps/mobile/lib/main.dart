@@ -14,6 +14,7 @@ import 'data/formats_repository.dart';
 import 'data/projects_repository.dart';
 import 'data/test_fills.dart';
 import 'debug_panel.dart';
+import 'format_scraper.dart';
 import 'shot_grid.dart';
 import 'template_picker.dart';
 import 'templates.dart';
@@ -206,6 +207,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   ({int projectId, Template template})? _open;
+  bool _showPlanner = false;
+
+  void _showTemplates() => setState(() {
+    _open = null;
+    _showPlanner = false;
+  });
 
   /// Carries on with the template's unfinished project, or starts one.
   Future<void> _pick(ProjectsRepository projects, Template template) async {
@@ -224,21 +231,26 @@ class _HomeScreenState extends State<HomeScreen> {
         ? null
         : TestFills(db, projects, widget.clock.now);
     return PopScope(
-      canPop: open == null,
+      canPop: open == null && !_showPlanner,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _open = null);
+        if (!didPop) _showTemplates();
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: open == null
+          leading: open == null && !_showPlanner
               ? null
               : IconButton(
                   key: const Key('back-to-templates'),
                   tooltip: 'Templates',
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => setState(() => _open = null),
+                  onPressed: _showTemplates,
                 ),
           actions: [
+            if (open == null && !_showPlanner)
+              TextButton(
+                onPressed: () => setState(() => _showPlanner = true),
+                child: const Text('Format Scraper'),
+              ),
             DebugButton(
               clock: widget.clock,
               tools: [
@@ -269,17 +281,27 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: db == null || projects == null
                     ? const Center(child: CircularProgressIndicator())
-                    : open == null
-                    ? TemplatePicker(
-                        api: widget.api,
-                        formats: FormatsRepository(db, widget.clock),
-                        onPick: (template) => _pick(projects, template),
-                      )
-                    : ShotGrid(
-                        key: ValueKey(open.projectId),
-                        projects: projects,
-                        projectId: open.projectId,
-                        template: open.template,
+                    : IndexedStack(
+                        index: _showPlanner ? 1 : 0,
+                        children: [
+                          if (open == null)
+                            TemplatePicker(
+                              api: widget.api,
+                              formats: FormatsRepository(db, widget.clock),
+                              onPick: (template) => _pick(projects, template),
+                            )
+                          else
+                            ShotGrid(
+                              key: ValueKey(open.projectId),
+                              projects: projects,
+                              projectId: open.projectId,
+                              template: open.template,
+                            ),
+                          FormatScraper(
+                            api: widget.api,
+                            name: widget.user.firstName ?? widget.user.email ?? 'you',
+                          ),
+                        ],
                       ),
               ),
             ],
