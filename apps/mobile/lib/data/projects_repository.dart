@@ -178,6 +178,34 @@ class ProjectsRepository {
             ..orderBy([(s) => OrderingTerm.asc(s.position)]))
           .get();
 
+  /// IDs of planned reminders for shots that still need filming.
+  Stream<Set<int>> watchReminderShotIds() =>
+      (_db.select(_db.shots)..where(
+            (shot) =>
+                shot.reminderAt.isNotNull() &
+                shot.status.equalsValue(ShotStatus.toDo),
+          ))
+          .watch()
+          .map((shots) => {for (final shot in shots) shot.id});
+
+  Future<void> replaceShotReminders(int projectId, Map<int, DateTime> times) =>
+      _db.transaction(() async {
+        final inProject = _db.update(_db.shots)
+          ..where((shot) => shot.projectId.equals(projectId));
+        await inProject.write(const ShotsCompanion(reminderAt: Value(null)));
+        for (final entry in times.entries) {
+          final changed =
+              await (_db.update(_db.shots)..where(
+                    (shot) =>
+                        shot.projectId.equals(projectId) &
+                        shot.id.equals(entry.key) &
+                        shot.status.equalsValue(ShotStatus.toDo),
+                  ))
+                  .write(ShotsCompanion(reminderAt: Value(entry.value)));
+          if (changed != 1) throw StateError('Shot is no longer available');
+        }
+      });
+
   /// Puts the project's shots in the order of [shotIds], which must name
   /// every one of them exactly once.
   Future<void> reorderShots(int projectId, List<int> shotIds) =>
@@ -283,6 +311,11 @@ class ProjectsRepository {
         ),
     ];
   }
+
+  /// Deletes the project with its plan, shots and takes, so its template
+  /// starts afresh. The videos stay in the camera roll and in `assets`.
+  Future<void> abandon(int projectId) =>
+      (_db.delete(_db.projects)..where((p) => p.id.equals(projectId))).go();
 }
 
 const _months = [
