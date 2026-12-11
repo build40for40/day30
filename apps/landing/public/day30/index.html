@@ -4,183 +4,193 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shotlist, Day 30 of 40 for 40</title>
-    <meta name="description" content="Your assistant director in your pocket. Being built live today, from London, as part of 40 for 40.">
+    <meta name="description" content="Shotlist is an assistant director in your pocket: a shot list for your day, nudges to film each shot, and clips handed to CapCut in order. Built live today, from London, as part of 40 for 40.">
     <meta name="theme-color" content="#ffffff">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="/day30/tokens.css">
+    <link rel="preload" as="image" href="/day30/img/coffee-cup.png">
     <style>
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--white);
-        color: var(--clapper);
-        font: 400 var(--text-body)/1.5 var(--font-sans);
-        -webkit-font-smoothing: antialiased;
-      }
-      main {
-        max-width: 30rem;
-        margin: 0 auto;
-        padding: var(--space-5) var(--space-4) var(--space-7);
-      }
-      header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        margin-bottom: var(--space-5);
-      }
-      .wordmark {
-        margin: 0;
-        font: 800 22px/1 var(--font-poster);
-        letter-spacing: -0.02em;
-      }
-      .day {
-        margin: 0;
-        padding: var(--space-1) var(--space-3);
-        border: 1px solid var(--hairline);
-        border-radius: var(--radius-pill);
-        color: var(--graphite);
-        font-size: var(--text-meta);
-        font-weight: 500;
-        white-space: nowrap;
-      }
+      * { box-sizing: border-box; min-width: 0; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body { margin: 0; background: var(--white); color: var(--clapper); font: 400 var(--text-body)/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+      main { max-width: 1120px; margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
+      a { color: inherit; }
+      img { height: auto; }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--clapper); outline-offset: 2px; box-shadow: 0 0 0 2px var(--white); }
 
-      .poster {
-        position: relative;
-        overflow: hidden;
-        padding: var(--space-5);
-        border-radius: var(--radius-panel);
-        background: var(--flavour-tint);
-        color: var(--flavour-ink);
-      }
-      .poster h1 {
-        position: relative;
-        margin: 0 0 var(--space-4);
-        max-width: 11ch;
-        font: 800 clamp(var(--text-poster), 11vw, 48px)/1 var(--font-poster);
-        letter-spacing: -0.02em;
-        text-transform: uppercase;
-      }
-      .poster p { position: relative; margin: 0; font-weight: 500; max-width: 22ch; }
-      .poster svg { position: absolute; right: -18px; bottom: -18px; width: 132px; height: 132px; }
-      .progress {
-        position: relative;
-        height: 6px;
-        margin-top: var(--space-5);
-        border-radius: var(--radius-pill);
-        background: rgb(255 255 255 / 0.7);
-      }
-      .progress span {
-        display: block;
-        width: 40%;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--flavour);
-      }
-      .progress-label {
-        margin-top: var(--space-2);
-        font-size: var(--text-meta);
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-      }
+      header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+      .wordmark { margin: 0; font: 800 24px/1 var(--font-poster); letter-spacing: -0.03em; }
+      .day { margin: 0; padding: var(--space-1) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-pill); color: var(--graphite); font-size: var(--text-meta); font-weight: 500; white-space: nowrap; }
 
-      .nudge {
-        display: flex;
-        gap: var(--space-3);
-        align-items: flex-start;
-        margin: var(--space-4) 0 var(--space-6);
-        padding: var(--space-4);
-        border-radius: var(--radius-row);
-        background: var(--lemon-tint);
-        color: var(--lemon-ink);
-        font-weight: 500;
-      }
-      .nudge svg { flex: none; margin-top: 2px; }
-      .nudge p { margin: 0; }
+      /* Halftone: a dot screen in the flavour's ink, fading out, like a magazine print */
+      .dots { position: absolute; pointer-events: none; background-image: radial-gradient(currentColor 28%, transparent 32%); background-size: 9px 9px; opacity: 0.16; }
 
-      h2 {
-        margin: 0 0 var(--space-2);
-        font-size: var(--text-title);
-        font-weight: 600;
-        line-height: 1.2;
-        letter-spacing: -0.01em;
-      }
-      .lead { margin: 0 0 var(--space-4); color: var(--graphite); text-wrap: pretty; }
+      .hero { position: relative; overflow: hidden; border-radius: var(--radius-panel); background: var(--flavour-tint); color: var(--flavour-ink); padding: var(--space-6) var(--space-5) var(--space-5); display: grid; gap: var(--space-4); }
+      .hero .dots { inset: auto -10% -30% 35%; height: 90%; -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); }
+      .hero h1 { position: relative; z-index: 1; margin: 0; max-width: 9ch; font: 800 clamp(40px, 12.5vw, 96px)/0.92 var(--font-poster); letter-spacing: -0.035em; text-transform: uppercase; }
+      .hero p { position: relative; z-index: 1; margin: 0; max-width: 34ch; font-size: 17px; font-weight: 500; }
+      .hero .cut { position: absolute; z-index: 2; right: 8px; top: 2px; width: clamp(78px, 21vw, 260px); transform: rotate(6deg); filter: drop-shadow(0 1px 0 rgb(17 17 17 / 0.12)); }
+      .hero .actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
 
-      .shots { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: grid; gap: var(--space-2); }
-      .shot {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        min-height: 56px;
-        padding: var(--space-2) var(--space-4);
-        border: 1px solid var(--hairline);
-        border-radius: var(--radius-row);
-      }
-      .shot.hook { border-color: transparent; background: var(--strawberry-tint); }
-      .circle {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 24px;
-        height: 24px;
-        border: 2px solid var(--flavour-ink);
-        border-radius: 50%;
-      }
-      .shot.done .circle { background: var(--flavour-ink); }
-      .shot-name { font-size: var(--text-shot); font-weight: 500; line-height: 1.3; }
-      .shot-meta { display: block; color: var(--graphite); font-size: var(--text-meta); font-weight: 500; }
-      .shot.hook .shot-meta { color: var(--strawberry-ink); }
-      .shot .tag {
-        margin-left: auto;
-        padding: 2px var(--space-2);
-        border-radius: var(--radius-pill);
-        background: var(--flavour-tint);
-        color: var(--flavour-ink);
-        font-size: var(--text-meta);
-        font-weight: 500;
-        white-space: nowrap;
-      }
-
-      .buttons { display: grid; gap: var(--space-3); }
-      .btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: var(--tap);
-        padding: 0 var(--space-5);
-        border: 1px solid var(--clapper);
-        border-radius: var(--radius-pill);
-        color: var(--clapper);
-        font-size: var(--text-body);
-        font-weight: 600;
-        text-decoration: none;
-        transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
-      }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-5); border: 1px solid var(--clapper); border-radius: var(--radius-pill); background: var(--white); color: var(--clapper); font: 600 var(--text-body) var(--font-sans); text-decoration: none; cursor: pointer; transition: transform var(--dur) var(--ease), background var(--dur) var(--ease); }
       .btn.primary { background: var(--clapper); color: var(--white); }
       .btn:hover { background: var(--mist); }
       .btn.primary:hover { background: #2a2a2a; }
       .btn:active { transform: scale(0.98); }
-      a:focus-visible {
-        outline: 2px solid var(--clapper);
-        outline-offset: 2px;
-        box-shadow: 0 0 0 2px var(--white);
-      }
-      .text-link {
-        justify-self: center;
-        padding: var(--space-3);
-        color: var(--clapper);
-        font-weight: 500;
-      }
+      .btn:disabled { background: var(--mist); color: var(--graphite); border-color: var(--mist); cursor: default; transform: none; }
 
-      footer { margin-top: var(--space-6); color: var(--graphite); font-size: var(--text-meta); text-align: center; }
-      footer a { color: inherit; }
+      .nudge { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3); align-items: center; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-row); background: var(--lemon-tint); color: var(--lemon-ink); font-weight: 500; }
+      .nudge img { width: 64px; transform: rotate(-6deg); margin: -10px 0 -14px; }
+      .nudge p { margin: 0; }
+      .nudge a { font-weight: 600; }
 
-      @media (min-width: 640px) {
-        main { padding-top: var(--space-7); }
-        .buttons { grid-template-columns: 1fr 1fr; }
-        .text-link { grid-column: 1 / -1; }
+      /* The demo */
+      .demo { display: grid; gap: var(--space-6); margin-top: var(--space-7); align-items: start; }
+      h2 { margin: 0 0 var(--space-2); font-size: var(--text-title); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+      .lead { margin: 0 0 var(--space-5); color: var(--graphite); text-wrap: pretty; max-width: 46ch; }
+      .steps { list-style: none; counter-reset: s; margin: 0 0 var(--space-5); padding: 0; display: grid; gap: var(--space-3); }
+      .steps li { counter-increment: s; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+      .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--mist); font: 600 13px/28px var(--font-sans); text-align: center; }
+      .steps b { display: block; font-weight: 500; font-size: var(--text-shot); }
+      .steps span { color: var(--graphite); }
+      .controls { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+      .hint { margin: var(--space-3) 0 0; color: var(--graphite); font-size: var(--text-meta); }
+
+      .phone { width: min(100%, 380px); justify-self: center; padding: 10px; border-radius: 52px; background: var(--clapper); }
+
+      /* Inside the phone: sizes in u are phone points, 390 wide */
+      .scr { --u: calc(100cqw / 390); container-type: inline-size; position: relative; aspect-ratio: 390 / 844; overflow: hidden; border-radius: 42px; background: var(--white); color: var(--clapper); font-family: var(--font-sans); user-select: none; -webkit-user-select: none; }
+      .view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--white); }
+      .view > * { flex: none; }
+      .grow { flex: 1 1 auto; }
+      .sb { height: calc(var(--u)*50); padding: calc(var(--u)*6) calc(var(--u)*30) 0; display: flex; align-items: center; justify-content: space-between; font: 600 calc(var(--u)*16) var(--font-sans); font-variant-numeric: tabular-nums; position: relative; z-index: 5; }
+      .sb .ic { display: flex; gap: calc(var(--u)*4); align-items: flex-end; }
+      .sb i { display: block; width: calc(var(--u)*4); background: currentColor; border-radius: calc(var(--u)*1); }
+      .sb b { display: block; width: calc(var(--u)*25); height: calc(var(--u)*12); border: calc(var(--u)*1.5) solid currentColor; border-radius: calc(var(--u)*3); margin-left: calc(var(--u)*5); position: relative; }
+      .sb b::after { content: ""; position: absolute; inset: calc(var(--u)*1.5) calc(var(--u)*6) calc(var(--u)*1.5) calc(var(--u)*1.5); background: currentColor; border-radius: calc(var(--u)*1); }
+      .island { position: absolute; z-index: 6; left: 50%; top: calc(var(--u)*11); width: calc(var(--u)*122); height: calc(var(--u)*35); border-radius: calc(var(--u)*20); background: #000; transform: translateX(-50%); }
+      .tb { height: calc(var(--u)*44); padding: 0 calc(var(--u)*12); display: flex; align-items: center; gap: calc(var(--u)*4); font: 500 calc(var(--u)*16) var(--font-sans); }
+      .tb svg { width: calc(var(--u)*24); height: calc(var(--u)*24); }
+      .tb .mid { margin: 0 auto; font: 500 calc(var(--u)*13) var(--font-sans); color: var(--graphite); }
+      .tb button { all: unset; display: flex; cursor: pointer; border-radius: calc(var(--u)*8); }
+      .home { height: calc(var(--u)*30); display: flex; align-items: center; justify-content: center; }
+      .home::after { content: ""; width: calc(var(--u)*134); height: calc(var(--u)*5); border-radius: calc(var(--u)*3); background: currentColor; }
+
+      .pp { position: relative; overflow: hidden; margin: 0 calc(var(--u)*16); padding: calc(var(--u)*16); border-radius: calc(var(--u)*20); background: var(--flavour-tint); color: var(--flavour-ink); }
+      .pp .cap { display: block; font: 800 calc(var(--u)*34)/1 var(--font-poster); letter-spacing: -0.02em; text-transform: uppercase; }
+      .sum { display: flex; gap: calc(var(--u)*4); margin-top: calc(var(--u)*14); }
+      .sum span { flex: 1; height: calc(var(--u)*6); border-radius: 999px; background: var(--white); transition: background var(--dur) var(--ease); }
+      .sum span.on { background: var(--flavour); }
+      .sumt { display: flex; justify-content: space-between; margin-top: calc(var(--u)*8); font: 500 calc(var(--u)*13)/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u)*8); margin: calc(var(--u)*12) calc(var(--u)*16) 0; }
+      .bx { all: unset; box-sizing: border-box; position: relative; aspect-ratio: 4 / 5; border-radius: calc(var(--u)*12); padding: calc(var(--u)*10); display: flex; flex-direction: column; font: 500 calc(var(--u)*13)/1.25 var(--font-sans); background: var(--white); color: var(--clapper); border: calc(var(--u)*1.5) dashed var(--graphite); cursor: pointer; transition: transform var(--dur) var(--ease); }
+      .bx:active { transform: scale(0.96); }
+      .bx:focus-visible { outline: calc(var(--u)*2) solid var(--clapper); outline-offset: calc(var(--u)*2); }
+      .bx .no { font-weight: 600; font-variant-numeric: tabular-nums; }
+      .bx .dir { margin-top: calc(var(--u)*4); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+      .bx .ft { margin-top: auto; display: flex; justify-content: space-between; color: var(--graphite); font-variant-numeric: tabular-nums; }
+      .bx .tg { display: none; position: absolute; right: calc(var(--u)*8); top: calc(var(--u)*8); height: calc(var(--u)*20); padding: 0 calc(var(--u)*8); border-radius: 999px; background: var(--flavour-tint); color: var(--flavour-ink); font: 600 calc(var(--u)*11)/calc(var(--u)*20) var(--font-sans); }
+      .bx.next .tg { display: block; }
+      .bx.next { border: calc(var(--u)*2) solid var(--flavour-ink); }
+      .bx.hook { --flavour-tint: var(--strawberry-tint); --flavour-ink: var(--strawberry-ink); background: var(--flavour-tint); color: var(--flavour-ink); border-color: var(--flavour-ink); }
+      .bx.hook .ft { color: var(--flavour-ink); }
+      .bx.hook .tg { background: var(--white); }
+      .bx .thumb { display: none; }
+      .bx.done { border: 0; background: var(--flavour-tint); color: var(--flavour-ink); padding: calc(var(--u)*4); }
+      .bx.done .thumb { display: block; flex: 1 1 auto; min-height: 0; border-radius: calc(var(--u)*9); background-size: cover; background-position: center; animation: land 520ms var(--ease) both; }
+      .bx.done .no { position: absolute; left: calc(var(--u)*10); top: calc(var(--u)*10); min-width: calc(var(--u)*20); height: calc(var(--u)*20); padding: 0 calc(var(--u)*6); border-radius: 999px; background: var(--white); color: var(--clapper); font-size: calc(var(--u)*11); line-height: calc(var(--u)*20); text-align: center; }
+      .bx.done .dir, .bx.done .tg { display: none; }
+      .bx.done .ft { color: var(--flavour-ink); margin-top: 0; padding: calc(var(--u)*6) calc(var(--u)*6) calc(var(--u)*2); }
+      .tick { display: none; position: absolute; right: calc(var(--u)*10); top: calc(var(--u)*10); width: calc(var(--u)*20); height: calc(var(--u)*20); border-radius: 50%; background: var(--flavour-ink); align-items: center; justify-content: center; box-shadow: 0 0 0 calc(var(--u)*2) var(--white); }
+      .bx.done .tick { display: flex; animation: pop 420ms var(--ease) 200ms both; }
+      .tick svg { width: calc(var(--u)*12); height: calc(var(--u)*12); }
+      @keyframes land { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+      @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+      .handoff { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: calc(var(--u)*48); margin: calc(var(--u)*12) calc(var(--u)*16) 0; border-radius: 999px; background: var(--mist); color: var(--graphite); font: 600 calc(var(--u)*16) var(--font-sans); }
+      .handoff.on { background: var(--clapper); color: var(--white); cursor: pointer; }
+
+      /* Push notification */
+      .push { all: unset; box-sizing: border-box; position: absolute; z-index: 8; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*56); display: grid; grid-template-columns: calc(var(--u)*38) minmax(0, 1fr); gap: calc(var(--u)*10); align-items: center; padding: calc(var(--u)*12) calc(var(--u)*14); border-radius: calc(var(--u)*22); background: var(--lemon-tint); color: var(--lemon-ink); box-shadow: 0 calc(var(--u)*10) calc(var(--u)*30) rgb(17 17 17 / 0.18); font: 500 calc(var(--u)*15)/1.3 var(--font-sans); cursor: pointer; transform: translateY(-220%); transition: transform 420ms var(--ease); }
+      .push.show { transform: none; }
+      .push .app { width: calc(var(--u)*38); height: calc(var(--u)*38); border-radius: calc(var(--u)*10); background: var(--clapper); color: var(--white); display: flex; align-items: center; justify-content: center; font: 800 calc(var(--u)*18) var(--font-poster); }
+      .push small { display: flex; justify-content: space-between; font: 600 calc(var(--u)*12) var(--font-sans); opacity: 0.85; }
+
+      /* Shot sheet */
+      .sheet { transform: translateY(100%); transition: transform 420ms var(--ease); z-index: 3; }
+      .sheet.open { transform: none; }
+      .pad { padding: 0 calc(var(--u)*16); }
+      .st { margin: 0; font: 600 calc(var(--u)*24)/1.2 var(--font-sans); letter-spacing: -0.01em; }
+      .bd { margin: calc(var(--u)*4) 0 0; font: 400 calc(var(--u)*16)/1.45 var(--font-sans); color: var(--graphite); }
+      .cam { position: relative; margin: calc(var(--u)*12) calc(var(--u)*16) 0; border-radius: calc(var(--u)*20); overflow: hidden; flex: 1 1 auto !important; min-height: 0; background: #222 center / cover; }
+      .cam .live { position: absolute; inset: -4%; background: inherit; background-size: cover; animation: drift 6s ease-in-out infinite alternate; }
+      @keyframes drift { to { transform: translate(-2%, 1.5%) scale(1.04); } }
+      .cam .grid3 { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33%, rgb(255 255 255 / 0.35) 33.3%, transparent 33.6%, transparent 66.4%, rgb(255 255 255 / 0.35) 66.6%, transparent 66.9%), linear-gradient(transparent 33%, rgb(255 255 255 / 0.35) 33.3%, transparent 33.6%, transparent 66.4%, rgb(255 255 255 / 0.35) 66.6%, transparent 66.9%); }
+      .pill { position: absolute; left: calc(var(--u)*12); top: calc(var(--u)*12); height: calc(var(--u)*26); padding: 0 calc(var(--u)*10); border-radius: 999px; background: var(--clapper); color: var(--white); font: 500 calc(var(--u)*13)/calc(var(--u)*26) var(--font-sans); font-variant-numeric: tabular-nums; }
+      .pill.rec::before { content: ""; display: inline-block; width: calc(var(--u)*8); height: calc(var(--u)*8); margin-right: calc(var(--u)*6); border-radius: 50%; background: var(--strawberry); vertical-align: calc(var(--u)*1); }
+      .flash { position: absolute; inset: 0; background: var(--white); opacity: 0; pointer-events: none; }
+      .flash.go { animation: flash 380ms ease-out; }
+      @keyframes flash { 30% { opacity: 0.85; } to { opacity: 0; } }
+      .recrow { display: grid; grid-template-columns: 1fr calc(var(--u)*76) 1fr; align-items: center; gap: calc(var(--u)*8); margin: calc(var(--u)*14) calc(var(--u)*16) 0; }
+      .recrow span { font: 500 calc(var(--u)*13)/1.3 var(--font-sans); color: var(--graphite); }
+      .recrow span:last-child { text-align: right; }
+      .recbtn { all: unset; box-sizing: border-box; position: relative; width: calc(var(--u)*76); height: calc(var(--u)*76); border-radius: 50%; border: calc(var(--u)*4) solid var(--white); box-shadow: 0 calc(var(--u)*6) calc(var(--u)*20) rgb(17 17 17 / 0.18), 0 0 0 calc(var(--u)*1) var(--hairline); background: var(--white); cursor: pointer; }
+      .recbtn::after { content: ""; position: absolute; inset: calc(var(--u)*2); border-radius: 50%; background: var(--strawberry); transition: inset 240ms var(--ease), border-radius 240ms var(--ease); }
+      .recbtn.on::after { inset: calc(var(--u)*20); border-radius: calc(var(--u)*6); }
+      .recbtn:focus-visible { outline: calc(var(--u)*2) solid var(--clapper); outline-offset: calc(var(--u)*3); }
+      .ring { position: absolute; inset: -4u; width: calc(100% + calc(var(--u)*8)); height: calc(100% + calc(var(--u)*8)); transform: rotate(-90deg); pointer-events: none; }
+      .ring circle { fill: none; stroke: var(--strawberry-ink); stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; }
+
+      /* Reel: the clips in order, like a story */
+      .reel { z-index: 4; background: #000; color: var(--white); opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+      .reel.open { opacity: 1; pointer-events: auto; }
+      .reel .frame { position: absolute; inset: 0; background: center / cover; }
+      .reel .segs { position: absolute; left: calc(var(--u)*12); right: calc(var(--u)*12); top: calc(var(--u)*58); display: flex; gap: calc(var(--u)*3); z-index: 2; }
+      .reel .segs span { flex: 1; height: calc(var(--u)*3); border-radius: calc(var(--u)*2); background: rgb(255 255 255 / 0.4); overflow: hidden; }
+      .reel .segs span i { display: block; height: 100%; width: 0; background: var(--white); }
+      .reel .who { position: absolute; z-index: 2; left: calc(var(--u)*16); top: calc(var(--u)*72); font: 600 calc(var(--u)*13) var(--font-sans); text-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
+      .end { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; justify-content: flex-end; padding: 0 calc(var(--u)*16) calc(var(--u)*44); background: var(--flavour-tint); color: var(--clapper); }
+      .end.show { display: flex; }
+      .end .pp { margin: 0 0 calc(var(--u)*16); }
+      .end .cut { position: absolute; width: calc(var(--u)*210); right: calc(var(--u)*60); top: calc(var(--u)*80); transform: rotate(-5deg); filter: drop-shadow(0 1px 0 rgb(17 17 17 / 0.12)); }
+      .end .big { margin: 0 0 calc(var(--u)*6); font: 800 calc(var(--u)*44)/0.95 var(--font-poster); letter-spacing: -0.03em; text-transform: uppercase; color: var(--flavour-ink); }
+      .end p { margin: 0 0 calc(var(--u)*16); font: 500 calc(var(--u)*16)/1.45 var(--font-sans); color: var(--flavour-ink); }
+      .end .order { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: calc(var(--u)*3); margin-bottom: calc(var(--u)*18); }
+      .end .order i { aspect-ratio: 9 / 16; border-radius: calc(var(--u)*4); background: center / cover; }
+      .end button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: calc(var(--u)*48); border-radius: 999px; font: 600 calc(var(--u)*16) var(--font-sans); cursor: pointer; }
+      .end .go { background: var(--clapper); color: var(--white); }
+      .end .again { margin-top: calc(var(--u)*10); border: calc(var(--u)*1) solid var(--clapper); }
+
+      /* Formats */
+      .formats { margin-top: var(--space-7); }
+      .cards { display: grid; gap: var(--space-3); }
+      .card { position: relative; overflow: hidden; min-height: 150px; padding: var(--space-5) 120px var(--space-5) var(--space-5); border-radius: var(--radius-panel); background: var(--flavour-tint); color: var(--flavour-ink); }
+      .card .cap { display: block; font: 800 28px/1 var(--font-poster); letter-spacing: -0.02em; text-transform: uppercase; }
+      .card p { margin: var(--space-2) 0 0; font-weight: 500; }
+      .card small { display: block; margin-top: var(--space-3); font-size: var(--text-meta); font-weight: 500; font-variant-numeric: tabular-nums; }
+      .card img { position: absolute; right: 8px; bottom: -14px; width: 108px; transform: rotate(5deg); filter: drop-shadow(0 1px 0 rgb(17 17 17 / 0.12)); }
+      .card:nth-child(2) img { transform: rotate(-4deg); }
+
+      .links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-7); }
+      footer { margin-top: var(--space-6); color: var(--graphite); font-size: var(--text-meta); }
+
+      @media (min-width: 720px) {
+        main { padding-top: var(--space-6); }
+        .hero { padding: var(--space-7) var(--space-6) var(--space-6); grid-template-columns: minmax(0, 1fr); }
+        .hero .cut { right: 6%; top: 50%; transform: translateY(-50%) rotate(6deg); }
+        .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .card { padding-right: var(--space-5); padding-bottom: 130px; }
+        .card img { width: 120px; right: 18px; bottom: -10px; }
+      }
+      @media (min-width: 880px) {
+        .demo { grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-7); }
+        .demo .copy { position: sticky; top: var(--space-6); padding-top: var(--space-6); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cam .live { animation: none; }
+        .bx.done .thumb, .bx.done .tick { animation: none; }
       }
     </style>
   </head>
@@ -191,60 +201,283 @@
         <p class="day">Day 30 of 40 for 40</p>
       </header>
 
-      <section class="poster" aria-labelledby="title">
+      <section class="hero" aria-labelledby="title">
+        <span class="dots" aria-hidden="true"></span>
         <h1 id="title">Your day, on the list</h1>
-        <p>An assistant director in your pocket. It tells you what to film and nudges you when it's time.</p>
-        <div class="progress" role="img" aria-label="2 of 5 shots filmed"><span></span></div>
-        <p class="progress-label">2 of 5 shots</p>
-        <svg viewBox="0 0 132 132" aria-hidden="true">
-          <circle cx="66" cy="66" r="66" fill="var(--flavour)"/>
-          <circle cx="30" cy="40" r="9" fill="var(--flavour-ink)"/>
-          <circle cx="58" cy="40" r="9" fill="var(--flavour-ink)"/>
-          <circle cx="86" cy="40" r="9" fill="none" stroke="var(--flavour-ink)" stroke-width="3"/>
-        </svg>
+        <p>An assistant director in your pocket. Pick a format, get a grid of shots, and a nudge when it's time to film each one.</p>
+        <div class="actions">
+          <a class="btn primary" href="#demo">Try the shot list</a>
+        </div>
+        <img class="cut" src="/day30/img/coffee-cup.png" alt="" width="240" height="360">
       </section>
 
       <aside class="nudge">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-        <p>We're building it live right now. The app lands at 5pm UK time.</p>
+        <img src="/day30/img/alarm-clock.png" alt="" width="240" height="360" loading="lazy">
+        <p>We're building it live right now. The app lands at 5pm UK time. <a href="https://www.twitch.tv/40for40">Come and watch</a>.</p>
       </aside>
 
-      <h2>Today's shot list</h2>
-      <p class="lead">Guest day with Ghita, Enterprise AI Expert. The problem: creators who know what to post but never get round to filming it.</p>
+      <section class="demo" id="demo" aria-labelledby="demo-title">
+        <div class="copy">
+          <h2 id="demo-title">Try today's shot list</h2>
+          <p class="lead">This is day in the life: nine shots, about 30 seconds. Tap the box marked Next, hit record, and watch your day fill up.</p>
+          <ol class="steps">
+            <li><div><b>Pick a format</b><span>It already knows the nine shots you need.</span></div></li>
+            <li><div><b>Get nudged</b><span>"Lunch soon. Grab a seat by the window."</span></div></li>
+            <li><div><b>Film it in seconds</b><span>Or pick it from your camera roll.</span></div></li>
+            <li><div><b>Hand it to CapCut</b><span>Every clip, in order, ready to edit.</span></div></li>
+          </ol>
+          <div class="controls">
+            <button class="btn primary" id="play" type="button">Play the whole day</button>
+            <button class="btn" id="reset" type="button">Start over</button>
+          </div>
+          <p class="hint" id="status" aria-live="polite">0 of 9 shots filmed.</p>
+        </div>
 
-      <ol class="shots">
-        <li class="shot hook done">
-          <span class="circle" style="--flavour-ink: var(--strawberry-ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
-          <span><span class="shot-name">The hook</span><span class="shot-meta">First 3 seconds, every format</span></span>
-        </li>
-        <li class="shot done">
-          <span class="circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
-          <span><span class="shot-name">Pick a format</span><span class="shot-meta">It knows the shots you need</span></span>
-        </li>
-        <li class="shot flavour-tangerine">
-          <span class="circle"></span>
-          <span><span class="shot-name">Day in the life</span><span class="shot-meta">Coffee run, commute, golden hour</span></span>
-          <span class="tag">Tangerine</span>
-        </li>
-        <li class="shot flavour-matcha">
-          <span class="circle"></span>
-          <span><span class="shot-name">Voice over</span><span class="shot-meta">Clips cut to your script</span></span>
-          <span class="tag">Matcha</span>
-        </li>
-        <li class="shot flavour-lilac">
-          <span class="circle"></span>
-          <span><span class="shot-name">Talking head</span><span class="shot-meta">Script from a voice note</span></span>
-          <span class="tag">Lilac</span>
-        </li>
-      </ol>
+        <div class="phone">
+          <div class="scr" id="scr">
+            <span class="island" aria-hidden="true"></span>
 
-      <nav class="buttons" aria-label="Links">
+            <div class="view" id="gridview">
+              <div class="sb"><span class="t">07:58</span><span class="ic" aria-hidden="true"><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div>
+              <div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Templates</span></div>
+              <div class="pp"><span class="cap" id="ptitle">Day in the life</span><div class="sum" id="sum"></div><div class="sumt"><span id="done">0 of 9 shots done</span><span id="secs">0s of 30s</span></div></div>
+              <div class="grid" id="grid"></div>
+              <div class="grow"></div>
+              <button class="handoff" id="handoff" type="button" disabled>Hand off clips</button>
+              <div class="home" aria-hidden="true"></div>
+            </div>
+
+            <button class="push" id="push" type="button" tabindex="-1">
+              <span class="app" aria-hidden="true">S</span>
+              <span><small><span>Shotlist</span><span>now</span></small><span id="pushtext"></span></span>
+            </button>
+
+            <div class="view sheet" id="sheet" aria-hidden="true">
+              <div class="sb"><span class="t">07:58</span><span class="ic" aria-hidden="true"><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div>
+              <div class="tb"><button type="button" id="close" aria-label="Back to the grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="mid" id="shotno">Shot 1 of 9</span><span style="width:calc(var(--u)*24)"></span></div>
+              <div class="pad"><p class="st" id="stitle"></p><p class="bd" id="sdesc"></p></div>
+              <div class="cam" id="cam"><div class="live" id="live"></div><div class="grid3"></div><span class="pill" id="timer">0:00 / 0:03</span><div class="flash" id="flash"></div></div>
+              <div class="recrow"><span id="takes">No clips yet</span><button class="recbtn" id="rec" type="button" aria-label="Record"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" pathLength="100" id="ringc"/></svg></button><span id="stops">Stops itself at 3s</span></div>
+              <div class="home" aria-hidden="true"></div>
+            </div>
+
+            <div class="view reel" id="reel" aria-hidden="true">
+              <div class="frame" id="frame"></div>
+              <div class="sb" style="color:#fff"><span class="t">18:06</span><span class="ic" aria-hidden="true"><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div>
+              <div class="segs" id="segs"></div>
+              <span class="who">Day in the life · 30s</span>
+              <div class="end" id="end">
+                <img class="cut" src="/day30/img/coffee-cup.png" alt="" width="240" height="360" loading="lazy">
+                <p class="big">That's a wrap</p>
+                <p>Nine clips saved to an album in your camera roll, in order. Open CapCut and they're waiting.</p>
+                <div class="order" id="order"></div>
+                <button class="go" type="button" id="capcut">Open CapCut</button>
+                <button class="again" type="button" id="again">Film another day</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="formats" aria-labelledby="formats-title">
+        <h2 id="formats-title">Three formats to start</h2>
+        <p class="lead">Each one is a proven short video, broken into the shots it needs. The format does the directing, you do the filming.</p>
+        <div class="cards">
+          <article class="card flavour-tangerine"><span class="cap">Day in the life</span><p>Small moments from morning to night.</p><small>9 shots, about 30 seconds</small><img src="/day30/img/coffee-cup.png" alt="" width="240" height="360" loading="lazy"></article>
+          <article class="card flavour-matcha"><span class="cap">Voice over</span><p>B-roll to sit under your voice.</p><small>6 shots, about 45 seconds</small><img src="/day30/img/headphones.png" alt="" width="240" height="360" loading="lazy"></article>
+          <article class="card flavour-lilac"><span class="cap">Talking head</span><p>Hook, the problem, three points, sign-off.</p><small>4 shots, about 60 seconds</small><img src="/day30/img/phone-tripod.png" alt="" width="240" height="360" loading="lazy"></article>
+        </div>
+      </section>
+
+      <nav class="links" aria-label="Links">
         <a class="btn primary" href="https://www.twitch.tv/40for40">Watch the build</a>
         <a class="btn" href="https://github.com/build40for40/day30">Read the code</a>
-        <a class="text-link" href="https://build40for40.com">All 40 days</a>
+        <a class="btn" href="https://build40for40.com">All 40 days</a>
       </nav>
 
-      <footer>Open source under the <a href="https://github.com/build40for40/day30/blob/main/LICENSE">MIT licence</a>. Help yourself.</footer>
+      <footer>Guest day with Ghita, Enterprise AI Expert. Open source under the <a href="https://github.com/build40for40/day30/blob/main/LICENSE">MIT licence</a>. Help yourself. The shots on this page are generated stand-ins, not anyone's real day.</footer>
     </main>
+
+    <script>
+      (() => {
+        const shots = [
+          { t: "Hook: today's promise", d: "Say what today is about, straight to camera.", s: 3, at: "08:02", n: "Hook first. Tell them what today's about" },
+          { t: "Morning ritual, hands only", d: "Coffee, skincare or keys. Just your hands doing it.", s: 2, at: "08:15", n: "Matcha's on. Hands only, two seconds" },
+          { t: "Commute time-lapse", d: "Prop the phone and let the journey rush past.", s: 4, at: "08:41", n: "Commute next. Prop the phone and let it roll" },
+          { t: "Sitting down to work", d: "Bag down, laptop open, from the side.", s: 2, at: "09:28", n: "Bag down, laptop open. Get it from the side" },
+          { t: "Lunch, top down", d: "Phone flat above the plate, hands come into frame.", s: 3, at: "12:48", n: "Lunch soon. Grab a seat by the window" },
+          { t: "Midday walk, feet only", d: "Point the phone at your feet and keep walking.", s: 3, at: "13:32", n: "Leaves out there. Feet only, keep walking" },
+          { t: "The thing you made, close up", d: "Whatever today produced, as close as it stays sharp.", s: 4, at: "16:20", n: "Show us what you made today. Up close" },
+          { t: "Room emptying, time-lapse", d: "Wide shot as the room clears out for the day.", s: 5, at: "17:44", n: "Room's clearing out. Prop it and let it run" },
+          { t: "Sign-off, walking", d: "One line to camera on your way out.", s: 4, at: "18:05", n: "One line on your way out. That's a wrap" },
+        ];
+        const total = shots.reduce((a, x) => a + x.s, 0);
+        const img = (i) => `/day30/img/shot-${i + 1}.jpg`;
+        const $ = (id) => document.getElementById(id);
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 120) : ms));
+        const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+
+        // Preload the footage so boxes fill instantly
+        shots.forEach((_, i) => { const im = new Image(); im.src = img(i); });
+
+        let done = new Array(9).fill(false);
+        let current = -1, recording = false, playing = false, run = 0;
+
+        $("grid").innerHTML = shots.map((x, i) =>
+          `<button class="bx${i === 0 ? " hook" : ""}" type="button" data-i="${i}"><i class="thumb" style="background-image:url(${img(i)})"></i><span class="tick">${tick}</span><span class="tg">Next</span><span class="no">${i + 1}</span><span class="dir">${x.t}</span><span class="ft"><span>${x.s}s</span><span class="cl">Empty</span></span></button>`
+        ).join("");
+        $("sum").innerHTML = shots.map(() => "<span></span>").join("");
+        $("segs").innerHTML = shots.map(() => "<span><i></i></span>").join("");
+        $("order").innerHTML = shots.map((_, i) => `<i style="background-image:url(${img(i)})"></i>`).join("");
+        const boxes = [...document.querySelectorAll(".bx")];
+
+        const next = () => done.indexOf(false);
+        const setTime = (t) => document.querySelectorAll("#gridview .t, #sheet .t").forEach((e) => (e.textContent = t));
+
+        function render() {
+          const n = done.filter(Boolean).length;
+          const secs = shots.reduce((a, x, i) => a + (done[i] ? x.s : 0), 0);
+          const nx = next();
+          boxes.forEach((b, i) => {
+            b.classList.toggle("done", done[i]);
+            b.classList.toggle("next", !done[i] && i === nx);
+            b.querySelector(".cl").textContent = done[i] ? "1 clip" : "Empty";
+            b.setAttribute("aria-label", `Shot ${i + 1}, ${shots[i].t}, ${shots[i].s} seconds, ${done[i] ? "filmed" : "not filmed yet"}`);
+          });
+          [...$("sum").children].forEach((s, i) => s.classList.toggle("on", i < n));
+          $("done").textContent = `${n} of 9 shots done`;
+          $("secs").textContent = `${secs}s of ${total}s`;
+          $("ptitle").textContent = n === 9 ? "That's a wrap" : "Day in the life";
+          $("handoff").disabled = n < 9;
+          $("handoff").classList.toggle("on", n === 9);
+          $("status").textContent = n === 9 ? "All 9 shots filmed. Hand them off." : `${n} of 9 shots filmed.`;
+        }
+
+        async function nudge(i) {
+          if (i < 0) return;
+          setTime(shots[i].at);
+          $("pushtext").textContent = shots[i].n;
+          $("push").dataset.i = i;
+          $("push").classList.add("show");
+        }
+
+        function openShot(i) {
+          if (recording) return;
+          current = i;
+          $("push").classList.remove("show");
+          setTime(shots[i].at);
+          $("shotno").textContent = `Shot ${i + 1} of 9`;
+          $("stitle").textContent = shots[i].t;
+          $("sdesc").textContent = shots[i].d;
+          $("live").style.backgroundImage = `url(${img(i)})`;
+          $("timer").textContent = `0:00 / 0:0${shots[i].s}`;
+          $("timer").classList.remove("rec");
+          $("takes").textContent = done[i] ? "1 clip in this box" : "No clips yet";
+          $("stops").textContent = `Stops itself at ${shots[i].s}s`;
+          $("ringc").style.transition = "none";
+          $("ringc").style.strokeDashoffset = 100;
+          $("sheet").classList.add("open");
+          $("sheet").setAttribute("aria-hidden", "false");
+          if (!playing) setTimeout(() => $("rec").focus({ preventScroll: true }), 300);
+        }
+        function closeShot() {
+          $("sheet").classList.remove("open");
+          $("sheet").setAttribute("aria-hidden", "true");
+          current = -1;
+        }
+
+        async function record() {
+          if (recording || current < 0) return;
+          recording = true;
+          const i = current, s = shots[i].s, ms = s * (reduced ? 60 : 420);
+          $("rec").classList.add("on");
+          $("timer").classList.add("rec");
+          const ring = $("ringc");
+          ring.style.transition = "none"; ring.style.strokeDashoffset = 100;
+          requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.transition = `stroke-dashoffset ${ms}ms linear`; ring.style.strokeDashoffset = 0; }));
+          for (let k = 1; k <= s; k++) { await wait(ms / s); $("timer").textContent = `0:0${k} / 0:0${s}`; }
+          $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+          $("rec").classList.remove("on");
+          $("takes").textContent = "Saved to your camera roll";
+          await wait(500);
+          done[i] = true;
+          recording = false;
+          closeShot();
+          render();
+          await wait(650);
+          if (!playing) nudge(next());
+        }
+
+        async function reel() {
+          const myRun = run;
+          $("reel").classList.add("open");
+          $("reel").setAttribute("aria-hidden", "false");
+          $("end").classList.remove("show");
+          const segs = [...$("segs").querySelectorAll("i")];
+          segs.forEach((g) => { g.style.transition = "none"; g.style.width = "0"; });
+          for (let i = 0; i < 9; i++) {
+            if (myRun !== run) return;
+            $("frame").style.backgroundImage = `url(${img(i)})`;
+            const ms = reduced ? 150 : shots[i].s * 260;
+            requestAnimationFrame(() => { segs[i].style.transition = `width ${ms}ms linear`; segs[i].style.width = "100%"; });
+            await wait(ms);
+          }
+          if (myRun !== run) return;
+          $("end").classList.add("show");
+        }
+
+        function reset() {
+          run++;
+          playing = false; recording = false;
+          done.fill(false);
+          $("play").textContent = "Play the whole day";
+          $("rec").classList.remove("on");
+          closeShot();
+          $("reel").classList.remove("open");
+          $("reel").setAttribute("aria-hidden", "true");
+          $("end").classList.remove("show");
+          $("push").classList.remove("show");
+          setTime("07:58");
+          render();
+        }
+
+        async function playDay() {
+          if (playing) { reset(); return; }
+          if (next() < 0) reset();
+          const myRun = ++run;
+          playing = true;
+          $("play").textContent = "Stop";
+          while (next() >= 0) {
+            const i = next();
+            nudge(i);
+            await wait(1400); if (myRun !== run) return;
+            openShot(i);
+            await wait(700); if (myRun !== run) return;
+            await record(); if (myRun !== run) return;
+            await wait(300);
+          }
+          $("push").classList.remove("show");
+          await wait(600); if (myRun !== run) return;
+          playing = false;
+          $("play").textContent = "Play the whole day";
+          reel();
+        }
+
+        $("grid").addEventListener("click", (e) => { const b = e.target.closest(".bx"); if (b && !playing) openShot(+b.dataset.i); });
+        $("push").addEventListener("click", () => { if (!playing) openShot(+$("push").dataset.i); });
+        $("close").addEventListener("click", () => { if (!recording && !playing) closeShot(); });
+        $("rec").addEventListener("click", () => { if (!playing) record(); });
+        $("handoff").addEventListener("click", () => { if (next() < 0) reel(); });
+        $("again").addEventListener("click", reset);
+        $("capcut").addEventListener("click", () => { $("capcut").textContent = "Over to you now"; });
+        $("play").addEventListener("click", playDay);
+        $("reset").addEventListener("click", reset);
+
+        render();
+        // First nudge once the phone scrolls into view
+        new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { setTimeout(() => { if (!done.some(Boolean) && current < 0) nudge(0); }, 600); o.disconnect(); } }, { threshold: 0.5 }).observe($("scr"));
+      })();
+    </script>
   </body>
 </html>
