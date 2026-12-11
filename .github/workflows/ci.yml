@@ -78,6 +78,15 @@ jobs:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
       - run: flutter pub get
+      - name: Check generated code is up to date
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          if [ -n "$(git status --porcelain .)" ]; then
+            git status --short .
+            git diff .
+            echo "::error::Generated code is out of date. Run 'dart run build_runner build' in apps/mobile and commit the result."
+            exit 1
+          fi
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
