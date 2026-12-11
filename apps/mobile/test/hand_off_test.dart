@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:day30/clock.dart';
 import 'package:day30/data/camera_roll.dart';
 import 'package:day30/data/database.dart';
@@ -99,27 +97,6 @@ void main() {
               as ShapeDecoration)
           .color!;
 
-  const clips = [
-    HandOffClip(
-      id: 'hook',
-      name: "01 Hook, today's promise",
-      length: Duration(seconds: 3),
-    ),
-    HandOffClip(
-      id: 'commute',
-      name: '02 Commute time-lapse',
-      length: Duration(seconds: 4),
-    ),
-    HandOffClip(
-      id: 'sign-off',
-      name: '03 Sign-off, walking',
-      length: Duration(seconds: 4),
-    ),
-  ];
-
-  Future<ProjectStatus> status(WidgetTester tester) async =>
-      (await tester.runAsync(() => handOffs.project(projectId)))!.status;
-
   testWidgets('lists the chosen takes in shot order with the total', (
     tester,
   ) async {
@@ -136,7 +113,6 @@ void main() {
     for (final number in [1, 2, 3]) {
       expect(segment(tester, number), Flavour.tangerine.pop);
     }
-    expect(find.text('They go to your editor in this order.'), findsOneWidget);
     expect(inRow(1, "Hook: today's promise"), findsOneWidget);
     expect(inRow(1, '2s'), findsOneWidget);
     expect(inRow(2, 'Commute time-lapse'), findsOneWidget);
@@ -150,165 +126,85 @@ void main() {
     expect(tops[0] < tops[1] && tops[1] < tops[2], isTrue);
     expect(tester.getSize(find.byKey(const Key('hand-off-row-1'))).height, 44);
     expect(shown(tester, 'running-time'), '1m 04s');
-  });
-
-  testWidgets('offers Share video as the primary and Export clips beside it', (
-    tester,
-  ) async {
-    await filmAll();
-
-    await showHandOff(tester);
-
+    expect(find.text('Save to an album'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.byType(OutlinedButton), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Share video'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Export clips'), findsOneWidget);
-    expect(enabled(tester, 'share-video'), isTrue);
-    expect(enabled(tester, 'export-clips'), isTrue);
-    expect(find.byKey(const Key('share-video-soon')), findsNothing);
-    for (final key in ['share-video', 'export-clips']) {
-      expect(tester.getSize(find.byKey(Key(key))).height, 48);
+  });
+
+  testWidgets('keeps export off until the album is saved', (tester) async {
+    await filmAll();
+
+    await showHandOff(tester);
+
+    expect(enabled(tester, 'save-to-album'), isTrue);
+    for (final name in ['instagram', 'tiktok', 'capcut']) {
+      expect(enabled(tester, 'export-$name'), isFalse);
     }
-    expect(find.textContaining('album'), findsNothing);
-    for (final app in ['Instagram', 'TikTok', 'CapCut']) {
-      expect(find.text(app), findsNothing);
-    }
-  });
-
-  testWidgets('says Share video is coming soon where it is not built', (
-    tester,
-  ) async {
-    await filmAll();
-    targets.canShareVideo = false;
-
-    await showHandOff(tester);
-
     expect(
-      shown(tester, 'share-video-soon'),
-      'Share video is coming soon. For now, export your clips and join '
-      'them in your editor.',
+      shown(tester, 'export-hint'),
+      'Save the album first, then send your clips on.',
     );
-    expect(enabled(tester, 'share-video'), isFalse);
-    expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Export clips'), findsOneWidget);
-    expect(enabled(tester, 'export-clips'), isTrue);
-
-    await tester.tap(find.byKey(const Key('share-video')), warnIfMissed: false);
+    await tester.tap(
+      find.byKey(const Key('export-capcut')),
+      warnIfMissed: false,
+    );
     await settle(tester);
-    expect(targets.videos, isEmpty);
-    expect(find.byKey(const Key('joining')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('export-clips')));
-    await settle(tester);
-    expect(targets.exported.single, clips);
-    expect(await status(tester), ProjectStatus.handedOff);
+    expect(targets.sent, isEmpty);
   });
 
-  testWidgets('exports the clips numbered in shot order and marks the '
-      'project', (tester) async {
-    await filmAll();
-    await showHandOff(tester);
-
-    await tester.tap(find.byKey(const Key('export-clips')));
-    await settle(tester);
-
-    expect(targets.exported, hasLength(1));
-    expect(targets.exported.single, clips);
-    expect(targets.videos, isEmpty);
-    expect(
-      shown(tester, 'hand-off-done'),
-      'Your 3 clips went out, numbered in shot order.',
-    );
-    expect(enabled(tester, 'export-clips'), isTrue);
-    expect(await status(tester), ProjectStatus.handedOff);
-  });
-
-  testWidgets('closing the share sheet without picking marks nothing', (
+  testWidgets('saves the album in shot order and marks the project', (
     tester,
   ) async {
     await filmAll();
     await showHandOff(tester);
-    targets.dismiss = true;
 
-    await tester.tap(find.byKey(const Key('export-clips')));
+    await tester.tap(find.byKey(const Key('save-to-album')));
     await settle(tester);
 
-    expect(find.byKey(const Key('hand-off-done')), findsNothing);
-    expect(find.byKey(const Key('hand-off-problem')), findsNothing);
-    expect(enabled(tester, 'export-clips'), isTrue);
-    expect(await status(tester), ProjectStatus.planning);
+    expect(targets.albums, hasLength(1));
+    expect(targets.albums.single.album, 'Day in the life, 11 Dec');
+    expect(targets.albums.single.ids, ['hook', 'commute', 'sign-off']);
+    expect(
+      shown(tester, 'album-saved'),
+      'Your 3 clips are in your camera roll, in shot order, in the album '
+      '"Day in the life, 11 Dec".',
+    );
+    expect(find.text('Album saved'), findsOneWidget);
+    expect(enabled(tester, 'save-to-album'), isFalse);
+    final project = await tester.runAsync(() => handOffs.project(projectId));
+    expect(project!.status, ProjectStatus.handedOff);
   });
 
-  testWidgets('shares the video, showing how far the joining has got', (
-    tester,
-  ) async {
-    await filmAll();
-    await showHandOff(tester);
-    targets.progress = const [0.4];
-    targets.joining = Completer<void>();
+  for (final destination in [
+    ExportDestination.instagram,
+    ExportDestination.tiktok,
+    ExportDestination.capcut,
+  ]) {
+    testWidgets('exports to ${destination.label} in shot order', (
+      tester,
+    ) async {
+      await filmAll();
+      await showHandOff(tester);
+      await tester.tap(find.byKey(const Key('save-to-album')));
+      await settle(tester);
 
-    await tester.tap(find.byKey(const Key('share-video')));
-    await settle(tester);
+      expect(find.text(destination.label), findsOneWidget);
+      await tester.tap(find.byKey(Key('export-${destination.name}')));
+      await settle(tester);
 
-    expect(shown(tester, 'joining'), 'Joining your takes, 40%');
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(
-            find.byKey(const Key('joining-progress')),
-          )
-          .value,
-      0.4,
-    );
-    expect(enabled(tester, 'share-video'), isFalse);
-    expect(enabled(tester, 'export-clips'), isFalse);
-    expect(await status(tester), ProjectStatus.planning);
+      expect(targets.sent, hasLength(1));
+      expect(targets.sent.single.destination, destination);
+      expect(targets.sent.single.ids, ['hook', 'commute', 'sign-off']);
+    });
+  }
 
-    targets.joining!.complete();
-    await settle(tester);
-
-    expect(targets.videos, hasLength(1));
-    expect(targets.videos.single.title, 'Day in the life, 11 Dec');
-    expect(targets.videos.single.clips, clips);
-    expect(targets.exported, isEmpty);
-    expect(find.byKey(const Key('joining')), findsNothing);
-    expect(
-      shown(tester, 'hand-off-done'),
-      "Your video went out. It's in your camera roll too.",
-    );
-    expect(enabled(tester, 'share-video'), isTrue);
-    expect(await status(tester), ProjectStatus.handedOff);
-  });
-
-  testWidgets('says so when the takes could not be joined', (tester) async {
-    await filmAll();
-    await showHandOff(tester);
-    targets.joining = Completer<void>();
-
-    await tester.tap(find.byKey(const Key('share-video')));
-    await settle(tester);
-    targets.failure = const HandOffFailed('export session failed');
-    targets.joining!.complete();
-    await settle(tester);
-
-    expect(
-      shown(tester, 'hand-off-problem'),
-      "Couldn't join your takes. Have another go.",
-    );
-    expect(find.byKey(const Key('joining')), findsNothing);
-    expect(enabled(tester, 'share-video'), isTrue);
-    expect(enabled(tester, 'export-clips'), isTrue);
-    expect(targets.videos, isEmpty);
-    expect(await status(tester), ProjectStatus.planning);
-  });
-
-  testWidgets('a handed off project can still be sent again', (tester) async {
+  testWidgets('a handed off project opens with export ready', (tester) async {
     await filmAll();
     await handOffs.markHandedOff(projectId);
 
     await showHandOff(tester);
 
-    expect(enabled(tester, 'share-video'), isTrue);
-    expect(enabled(tester, 'export-clips'), isTrue);
+    expect(enabled(tester, 'save-to-album'), isFalse);
+    expect(enabled(tester, 'export-tiktok'), isTrue);
   });
 
   testWidgets('says which shots are still empty and offers nothing', (
@@ -330,9 +226,9 @@ void main() {
     expect(inRow(2, 'Empty'), findsOneWidget);
     expect(inRow(3, 'Empty'), findsOneWidget);
     expect(find.byKey(const Key('running-time')), findsNothing);
-    expect(find.byKey(const Key('hand-off-order')), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.text('Export to'), findsNothing);
   });
 
   testWidgets('calls out a chosen take that has left the camera roll', (
@@ -354,9 +250,10 @@ void main() {
     expect(segment(tester, 2), Brand.white);
     expect(find.byType(FilledButton), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
+    expect(targets.albums, isEmpty);
   });
 
-  testWidgets('a clip lost at the last moment is called out, not sent', (
+  testWidgets('a clip lost at the last moment is called out, not saved', (
     tester,
   ) async {
     await filmAll();
@@ -364,51 +261,33 @@ void main() {
     cameraRoll.videos.remove('sign-off');
     targets.gone.add('sign-off');
 
-    await tester.tap(find.byKey(const Key('export-clips')));
+    await tester.tap(find.byKey(const Key('save-to-album')));
     await settle(tester);
 
-    expect(targets.exported, isEmpty);
+    expect(targets.albums, isEmpty);
     expect(inRow(3, 'Clip missing'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
-    expect(await status(tester), ProjectStatus.planning);
+    final project = await tester.runAsync(() => handOffs.project(projectId));
+    expect(project!.status, ProjectStatus.planning);
   });
 
-  testWidgets('says so when the clips could not be exported', (tester) async {
+  testWidgets('says so when the album could not be saved', (tester) async {
     await filmAll();
     await showHandOff(tester);
     targets.failure = const HandOffFailed('no access');
 
-    await tester.tap(find.byKey(const Key('export-clips')));
+    await tester.tap(find.byKey(const Key('save-to-album')));
     await settle(tester);
 
     expect(
       shown(tester, 'hand-off-problem'),
-      "Couldn't get your clips to the share sheet. Check Shotlist can see "
-      'your camera roll and try again.',
+      "Couldn't save the album. Check Shotlist can add to your camera roll "
+      'and try again.',
     );
-    expect(enabled(tester, 'export-clips'), isTrue);
-    expect(await status(tester), ProjectStatus.planning);
-  });
-
-  test('clip names carry the grid order and are safe as file names', () {
-    expect(clipName(1, "Hook: today's promise"), "01 Hook, today's promise");
-    expect(clipName(12, 'Sign-off, walking', of: 12), '12 Sign-off, walking');
-    expect(clipName(7, 'Lunch', of: 120), '007 Lunch');
-    expect(clipName(2, 'Before/after: "wow"?'), '02 Before after, wow');
-    expect(clipName(3, '  '), '03');
-    expect(clipName(4, 'Wait for it...'), '04 Wait for it');
-    expect(clipName(5, 'a' * 80), '05 ${'a' * 60}');
-    final names = [for (var n = 1; n <= 11; n++) clipName(n, 'Shot', of: 11)];
-    expect([...names]..sort(), names);
-  });
-
-  test('the phone says plainly that Share video is not built yet', () {
-    const phone = PhoneHandOffTargets();
-    expect(phone.canShareVideo, isFalse);
-    expect(
-      () => phone.shareVideo(const [], title: 'Day in the life'),
-      throwsA(isA<ShareVideoNotBuilt>()),
-    );
+    expect(enabled(tester, 'save-to-album'), isTrue);
+    expect(enabled(tester, 'export-instagram'), isFalse);
+    final project = await tester.runAsync(() => handOffs.project(projectId));
+    expect(project!.status, ProjectStatus.planning);
   });
 
   test('running times read in seconds, then minutes', () {
