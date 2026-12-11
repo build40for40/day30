@@ -91,7 +91,7 @@ From "Day 30 - plan & brief" on Superthread.
 - **WorkOS** for sign-in, through the shared AuthKit application.
 - **SQLite on the phone** for relational data, with no remote database. This replaces the brief's Supabase.
 - **AI prompts** generate formats and scripts, and a content library holds the user's uploads.
-- **No editing in the app.** It captures footage and hands the clips to CapCut or another editor.
+- **No editing in the app.** It captures footage, joins the chosen takes into one video to share, and hands the clips to CapCut or another editor for anything more (see "Handing off" in [`ARCHITECTURE.md`](ARCHITECTURE.md)).
 
 ### Still open
 

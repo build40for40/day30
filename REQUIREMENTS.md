@@ -4,9 +4,9 @@ What Shotlist has to do for the creator, screen by screen, and what "done" means
 
 ## Done today
 
-One person can sign in on a real phone, pick a template, fill every box in its shot grid by filming or from the camera roll, choose a take for each box, and hand the chosen clips to CapCut in order.
+One person can sign in on a real phone, pick a template, fill every box in its shot grid by filming or from the camera roll, choose a take for each box, and get the chosen clips out of the app in order.
 
-There's no stitching or editing in the app (see `ARCHITECTURE.md`). The journey's last two steps were "stitch" and "edit after"; they are now "pick a take" and "hand off".
+The app joins the chosen takes into one video to share, but there's no editing in it (see `ARCHITECTURE.md`). The journey's last two steps were "stitch" and "edit after"; they are now "pick a take" and "hand off", and hand off does the stitching.
 
 ## Who it's for
 
@@ -28,7 +28,7 @@ flowchart LR
   D -- "clip lands in the box" --> C
   D -- "several takes" --> E["7. Pick a take"]
   E --> C
-  C -- "every box has a chosen take" --> F["8. Hand off<br/>to CapCut or another editor"]
+  C -- "every box has a chosen take" --> F["8. Hand off<br/>share video, export clips"]
 ```
 
 1. **Sign in.** The creator logs into their own account.
@@ -39,7 +39,7 @@ flowchart LR
 5. **Fill a box.** Tapping a box opens it to film the shot, or to pick a clip from the camera roll, which scrolls along the bottom.
 6. **Watch progress.** A summary bar at the top of the grid shows how many shots are done and updates as each box is filled.
 7. **Pick a take.** A box can hold several takes. The creator chooses the one to keep.
-8. **Hand off.** The chosen takes go to an album on the phone, and from there to Instagram, TikTok or CapCut, in grid order.
+8. **Hand off.** Two ways out, both in grid order. Share video joins the chosen takes into one video for TikTok, Instagram or YouTube. Export clips sends them as separate files to Photos, Files, Dropbox, CapCut or any app that takes several videos.
 
 ## Screens
 
@@ -54,7 +54,7 @@ Unbranded wireframes: layout and content only. Build them with the components an
 | Shot grid | 3, 4, 6 | [3-shot-grid.png](docs/wireframes/3-shot-grid.png) | Summary bar (shots done, seconds filmed of the total), the grid, and the hand-off button. An empty box is dashed; a filled one is solid. Each box shows its number, direction, duration and clip count. |
 | Shot box | 4, 5 | [4-5-shot-box.png](docs/wireframes/4-5-shot-box.png) | The shot's direction and duration, the camera preview, the record button, and a strip of recent camera roll videos along the bottom. |
 | Pick a take | 7 | [7-pick-a-take.png](docs/wireframes/7-pick-a-take.png) | The box's takes as 9:16 thumbnails, three across, with the chosen one marked. This is the brand's take grid. |
-| Hand off | 8 | [8-hand-off.png](docs/wireframes/8-hand-off.png) | The chosen takes listed in order with durations, and the ways to send them to an editor. |
+| Hand off | 8 | [8-hand-off.png](docs/wireframes/8-hand-off.png) | The chosen takes listed in order with durations, then two buttons: Share video (primary) and Export clips. The wireframe still shows the old labels. |
 
 ## Requirements
 
@@ -70,26 +70,26 @@ Must means today's build fails without it. Should means build it once the musts 
 | 6 | Fill a box from the camera roll | Must | A strip of recent videos scrolls along the bottom of the box, and tapping one fills it |
 | 7 | Summary bar of shots done | Must | The bar reads the right count after every fill and every removal |
 | 8 | A box holds several takes, one chosen | Must | A second take can be added, and exactly one is marked as chosen. A box with one clip needs no pick |
-| 9 | Hand the chosen takes to an editor | Must | With every box filled, the chosen takes land in a camera roll album named after the project, and CapCut's media picker shows them |
+| 9 | Export clips | Must | With every box filled, Export clips opens the share sheet with every chosen take as its own file, named in grid order (`01 Hook, today's promise.mp4`), and saving them to Files or Dropbox keeps that order |
 | 10 | Grid and progress survive closing the app | Must | Reopening shows the same grid with the same boxes filled |
 | 11 | Recording stops at the shot's duration | Should | A 2 second shot can't run to 10 |
-| 12 | Hand off through the share sheet | Should | The chosen takes go, in order, to any app that accepts several videos |
+| 12 | Share video | Should | Share video joins the chosen takes in grid order, each cut to its shot's duration and cropped to 9:16, saves the video to the camera roll and opens the share sheet with it |
 | 13 | Reminders through the day | Should | A notification arrives at a shot's time and opens its box |
 | 14 | A missing clip is shown, not hidden | Should | A box whose video was deleted from the camera roll says so and can be refilled |
 | 15 | Teleprompter and script from a voice dump | Later | |
 | 16 | Shot lists tailored by the agent | Later | |
-| 17 | Stitching or editing in the app | Later | Only if the handoff to an editor proves not to be enough |
+| 17 | Editing in the app | Later | Only if handing off to an editor proves not to be enough. Stitching moved to requirement 12 |
 | 18 | Say your ideas or plan for the day after picking a template | Should | Between the picker and the grid, the creator can talk, sees their words written down, and can skip. What they said is kept with the project |
 | 19 | The shot grid sits over a vertical camera view | Should | The grid screen is a 9:16 camera view with the summary bar and the shot boxes laid over it and a record button at the bottom, like Instagram's record screen |
-| 20 | Export to Instagram, TikTok and CapCut | Should | From hand off, each of the three opens with the chosen takes, in order |
+| 20 | Export to Instagram, TikTok and CapCut | Should | Share video reaches Instagram and TikTok from the share sheet, and CapCut gets the clips through Export clips or from the camera roll |
 
 Requirements 18 to 20 were added by Samira on 11 December, after the first two slices were built.
 
 - **18 feeds Ghita's logic.** What the shots are for a given plan is Ghita's to define and push. The app also has a memory of things it has learnt about the creator (`lib/data/memories_repository.dart`), and the plan is read alongside it. Until that logic lands, the plan is saved and the template's fixed shots are shown.
 - **19 replaces the plain grid** from slice 3 once filming works. The data and the summary bar stay as they are.
-- **20 is requirement 12 with names on it.** The album (requirement 9) is still the first way out, and the app still posts nothing itself: it opens the other app with the clips.
+- **20 is requirement 12 with names on it.** The app still posts nothing itself: it opens the other app with the video or the clips.
 
-Requirements 9 and 12 follow the handoff order in `ARCHITECTURE.md`: the album first, then the share sheet.
+Hand off changed on 11 December, after Samira's requirements went in. It now has two buttons, Share video and Export clips, and the camera roll album is gone, since albums work differently on iOS and Android (see "Handing off" in `ARCHITECTURE.md`). Requirement 9 comes before 12 because it's the smaller build: Share video needs a platform channel on each side.
 
 ## The templates
 
@@ -149,11 +149,11 @@ Each slice is one pull request that leaves `main` working. Camera, camera roll a
 4. **Fill a box from the camera roll.**
 5. **Film a shot from its box.**
 6. **Takes and the chosen take.**
-7. **Hand off: the album.**
+7. **Hand off: export clips** (requirement 9).
 8. **The other two templates**, as data only.
 9. **Say your plan** (requirement 18), saved with the project.
 10. **The grid over the camera** (requirement 19).
-11. **Export to Instagram, TikTok and CapCut** (requirements 12 and 20).
+11. **Share video, stitched on the phone** (requirements 12 and 20).
 12. **The other shoulds**, in the order of the table.
 
 ## The brand on these screens
@@ -162,10 +162,10 @@ Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list 
 
 ## Out of scope today
 
-- Stitching, trims, captions, music and effects.
+- Captions, music, effects and transitions. Share video only joins and trims the chosen takes.
 - Video analysis of any kind. Templates are written by hand.
 - Calendar-aware or location-aware reminders.
-- Posting to any platform from the app. Exporting opens Instagram, TikTok or CapCut with the clips; the creator posts from there.
+- Posting to any platform from the app. Share video opens Instagram or TikTok with the video; the creator posts from there.
 - A second phone, sharing or collaboration.
 - App store submission.
 
@@ -174,8 +174,9 @@ Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list 
 - [ ] Are reminders in for today? This file keeps them as a should, after the eight steps work.
 - [ ] One template or three today? This file says build day in the life end to end, then add the other two as data.
 - [ ] Is the grid always nine boxes, or one box per shot? This file says one per shot, three across.
-- [ ] Does CapCut's media picker keep the album's order? `ARCHITECTURE.md` lists it to check on a phone, and requirement 9 depends on it.
+- [ ] Does CapCut show up in the share sheet for several videos? If not, creators pick the clips from the camera roll inside CapCut. To check on a phone.
 - [ ] Is the name Shotlist settled?
 - [ ] Is saying your plan a must for today, and can it be typed as well as spoken?
 - [ ] On the camera view, are the boxes a 3 by 3 over the picture or a strip above the record button?
-- [ ] Do Instagram and TikTok accept several clips in order from the share sheet? To check on a phone.
+- [ ] Does TikTok show up in the iOS share sheet for one video? To check on a phone.
+- [ ] Does Share video keep each take's sound, or go silent so a voice over can go on top?
