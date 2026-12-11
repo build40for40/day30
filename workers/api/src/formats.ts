@@ -9,10 +9,6 @@ export interface FormatShot {
   anchor: "hook" | "middle" | "ending";
   motion: "still" | "moving";
   place: "indoor" | "outdoor";
-  /** The time of day to film it, as 24 hour "HH:MM". Sets the shot's reminder. */
-  at?: string;
-  /** What the reminder says, in the brand's voice and under ten words. */
-  nudge?: string;
   /** Optional extra angles of the same moment, offered after the main take lands. Never needed to fill the shot. */
   angles?: FormatAngle[];
   /** One or two lines shown in the shot box before recording, for shots that are easy to get wrong. */

@@ -10,6 +10,7 @@ import 'package:day30/shot_box.dart';
 import 'package:day30/templates.dart';
 import 'package:day30/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
@@ -131,6 +132,38 @@ void main() {
     expect(camera.isOpen, isTrue);
   });
 
+  testWidgets('the camera takes over the whole screen', (tester) async {
+    final modes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+          modes.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await showBox(tester);
+
+    expect(find.byType(AppBar), findsNothing);
+    expect(
+      tester.getRect(find.byKey(const Key('camera-preview'))),
+      const Rect.fromLTWH(0, 0, 390, 844),
+    );
+    expect(find.byKey(const Key('close-shot-box')), findsOneWidget);
+    expect(modes, ['SystemUiMode.immersiveSticky']);
+
+    await tester.pumpWidget(const SizedBox());
+
+    expect(modes.last, 'SystemUiMode.edgeToEdge');
+  });
+
   testWidgets('lays the camera roll out as a sideways strip', (tester) async {
     addToRoll('roll-1');
     addToRoll('roll-2', duration: const Duration(seconds: 75));
@@ -172,19 +205,6 @@ void main() {
     ))![1];
     expect(shot.status, ShotStatus.filmed);
     expect(camera.starts, 0);
-  });
-
-  testWidgets('switches camera, but not while filming', (tester) async {
-    await showBox(tester);
-
-    await tester.tap(find.byKey(const Key('switch-camera')));
-    await tester.pump();
-    expect(camera.flips, 1);
-    expect(find.byKey(const Key('record-button')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('record-button')));
-    await tester.pump();
-    expect(find.byKey(const Key('switch-camera')), findsNothing);
   });
 
   testWidgets('filming a take saves it and fills the box', (tester) async {
@@ -315,6 +335,79 @@ void main() {
 
     expect(filled, 0);
     expect(find.textContaining("couldn't find that clip"), findsOneWidget);
+  });
+
+  testWidgets('flips between the back and front camera', (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('flip-camera')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(camera.flips, 1);
+    expect(camera.isOpen, isTrue);
+    expect(find.byKey(const Key('fake-camera-preview-front')), findsOneWidget);
+  });
+
+  testWidgets("doesn't flip mid take", (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('flip-camera')));
+    await tester.pump();
+
+    expect(camera.recording, isTrue);
+    expect(camera.flips, 0);
+  });
+
+  testWidgets('a phone with one camera has no flip button', (tester) async {
+    camera.canFlip = false;
+    await showBox(tester);
+
+    expect(find.byKey(const Key('record-button')), findsOneWidget);
+    expect(find.byKey(const Key('flip-camera')), findsNothing);
+  });
+
+  testWidgets("a permission prompt doesn't open the camera twice", (
+    tester,
+  ) async {
+    camera.openGate = Completer();
+    await showBox(tester);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    camera.openGate!.complete();
+    await tester.pump();
+    await tester.pump();
+
+    expect(camera.opens, 1);
+    expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget);
+  });
+
+  testWidgets('the camera closed while opening opens again on return', (
+    tester,
+  ) async {
+    camera.openGate = Completer();
+    await showBox(tester);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    camera.openGate!.complete();
+    await tester.pump();
+    await tester.pump();
+
+    expect(camera.opens, 2);
+    expect(camera.isOpen, isTrue);
+    expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget);
   });
 
   testWidgets('turns the camera off when the screen closes', (tester) async {

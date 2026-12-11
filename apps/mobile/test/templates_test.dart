@@ -31,39 +31,4 @@ void main() {
 
     expect(Template.fromJson(json).shots.first.motion, isNull);
   });
-
-  test('reads a time of day and a nudge for each shot that has them', () {
-    final json = fakeFormatJson(times: ['07:30', null, '18:00']);
-    final format = Template.fromJson(json);
-
-    expect(format.shots.map((s) => s.at), [
-      const ShotTime(7, 30),
-      null,
-      const ShotTime(18, 0),
-    ]);
-    expect(format.shots.first.nudge, startsWith("Morning light's soft"));
-    expect(format.shots[1].nudge, isNull);
-    expect(
-      format.shots.first.at!.on(DateTime(2026, 12, 11, 15, 4)),
-      DateTime(2026, 12, 11, 7, 30),
-    );
-    expect(Template.fromJson(format.toJson()).toJson(), json);
-  });
-
-  test('loads a template saved before shots had times', () {
-    final json = fakeFormatJson();
-    final format = Template.fromJson(json);
-
-    expect(format.shots.every((s) => s.at == null && s.nudge == null), isTrue);
-    expect((format.toJson()['shots'] as List).first, isNot(contains('at')));
-  });
-
-  test("leaves out a time it can't read", () {
-    for (final time in ['25:00', '08:60', 'noon', '', 8]) {
-      final json = fakeFormatJson(times: ['07:30', null, null]);
-      ((json['shots'] as List).first as Map<String, Object?>)['at'] = time;
-
-      expect(Template.fromJson(json).shots.first.at, isNull, reason: '$time');
-    }
-  });
 }

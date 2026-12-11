@@ -18,6 +18,7 @@ class ShotGrid extends StatefulWidget {
     required this.template,
     this.thumbnails,
     this.onOpen,
+    this.onReminders,
     this.onHandOff,
   });
 
@@ -31,6 +32,7 @@ class ShotGrid extends StatefulWidget {
 
   /// Called with the box the creator tapped. Null leaves the boxes inert.
   final ValueChanged<ShotBox>? onOpen;
+  final ValueChanged<List<Shot>>? onReminders;
 
   /// Called from the hand off button, which only works once every box is
   /// filled. Null leaves the button out.
@@ -78,6 +80,15 @@ class _ShotGridState extends State<ShotGrid> {
               flavour: flavour,
             ),
             const SizedBox(height: 16),
+            if (widget.onReminders != null) ...[
+              OutlinedButton.icon(
+                onPressed: () =>
+                    widget.onReminders!([for (final box in boxes) box.shot]),
+                icon: const Icon(Icons.notifications_none_rounded),
+                label: const Text('Shot reminders'),
+              ),
+              const SizedBox(height: 12),
+            ],
             GridView.count(
               crossAxisCount: 3,
               mainAxisSpacing: 8,

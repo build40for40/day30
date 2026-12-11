@@ -2,62 +2,14 @@
   "id": "voice-over",
   "version": 1,
   "name": "Voice over",
-  "summary": "Show the thing while your voice tells the story.",
+  "summary": "Pretty footage for your voice to sit on.",
   "flavour": "matcha",
   "shots": [
-    {
-      "title": "Hook: your best image",
-      "description": "Open on the most striking thing you'll show.",
-      "seconds": 3,
-      "anchor": "hook",
-      "motion": "still",
-      "place": "indoor",
-      "angles": [
-        {
-          "label": "Closer",
-          "direction": "The same image, one step closer."
-        }
-      ]
-    },
-    {
-      "title": "Wide shot of the place",
-      "description": "Stand well back and pan slowly across where it all happens.",
-      "seconds": 6,
-      "anchor": "middle",
-      "motion": "moving",
-      "place": "outdoor"
-    },
-    {
-      "title": "Hands doing the thing",
-      "description": "Frame just your hands and let them work.",
-      "seconds": 8,
-      "anchor": "middle",
-      "motion": "still",
-      "place": "indoor"
-    },
-    {
-      "title": "Detail, close up",
-      "description": "Glide slowly over the best detail, as close as it stays sharp.",
-      "seconds": 8,
-      "anchor": "middle",
-      "motion": "moving",
-      "place": "indoor"
-    },
-    {
-      "title": "The result",
-      "description": "The finished thing, held steady in good light.",
-      "seconds": 10,
-      "anchor": "middle",
-      "motion": "still",
-      "place": "indoor"
-    },
-    {
-      "title": "You, reacting or using it",
-      "description": "Take it outside and use it. Let your face say the rest.",
-      "seconds": 10,
-      "anchor": "ending",
-      "motion": "moving",
-      "place": "outdoor"
-    }
+    {"title": "Hook: the most striking thing", "description": "The best thing you'll show, right up front.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Closer", "direction": "Same thing, twice as close."}, {"label": "Push in", "direction": "Same thing, moving slowly towards it."}], "setup": ["Fill the frame. No empty edges."]},
+    {"title": "Wide shot that sets the place", "description": "Where this all happens, the whole place in frame.", "seconds": 6, "anchor": "middle", "motion": "still", "place": "outdoor", "setup": ["Lean on a wall or prop the phone.", "Hold still for the full 6 seconds."], "prep": "Wide shot next. Go before the place gets busy."},
+    {"title": "Hands doing the thing", "description": "Just your hands at work, filmed over your shoulder.", "seconds": 8, "anchor": "middle", "motion": "moving", "place": "indoor", "angles": [{"label": "Top down", "direction": "Same hands, phone flat straight above."}, {"label": "Side", "direction": "Same hands, from the side at table height."}]},
+    {"title": "Detail close up", "description": "One small detail, as close as it stays sharp.", "seconds": 8, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Slow pan", "direction": "Glide slowly across the same detail."}], "setup": ["Get close, then back off until it's sharp."]},
+    {"title": "The result", "description": "The finished thing in daylight. Walk slowly round it.", "seconds": 10, "anchor": "middle", "motion": "moving", "place": "outdoor", "setup": ["Keep it in the middle of the frame.", "Walk slower than feels normal."], "prep": "The result's up soon. Find it some daylight."},
+    {"title": "You, reacting or using it", "description": "You using it or reacting to it. No talking needed.", "seconds": 10, "anchor": "ending", "motion": "still", "place": "indoor", "angles": [{"label": "Again", "direction": "Same moment, one more time. Pick the best later."}], "setup": ["Prop the phone at chest height and step back."]}
   ]
 }

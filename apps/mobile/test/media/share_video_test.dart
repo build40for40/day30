@@ -1,9 +1,6 @@
 import 'dart:io';
 
-import 'package:day30/clock.dart';
-import 'package:day30/data/database.dart';
-import 'package:day30/data/media_repository.dart';
-import 'package:day30/data/projects_repository.dart';
+import 'package:day30/data/hand_off_targets.dart';
 import 'package:day30/media/share_video.dart';
 import 'package:day30/media/video_stitcher.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,9 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fakes.dart';
 
 void main() {
-  late AppDatabase db;
-  late ProjectsRepository projects;
-  late MediaRepository media;
+  const title = 'Day in the life: 11/12';
   late FakeCameraRoll roll;
   late Directory temp;
   late List<String> log;
@@ -23,64 +18,45 @@ void main() {
   late ShareVideo shareVideo;
 
   setUp(() async {
-    db = memoryDatabase();
-    final clock = Clock(phone: () => DateTime.utc(2026, 12, 11, 12));
     roll = FakeCameraRoll();
-    projects = ProjectsRepository(db, clock);
-    media = MediaRepository(db, roll, clock);
     temp = await Directory.systemTemp.createTemp('share_video_test');
     log = [];
     stitcher = FakeVideoStitcher(log: log);
     saver = FakeVideoSaver(log: log);
     sharer = FakeVideoSharer(log: log);
     shareVideo = ShareVideo(
-      projects: projects,
       cameraRoll: roll,
       stitcher: stitcher,
       tempDir: () async => temp,
       saver: saver,
       sharer: sharer,
     );
-    await addFormat(db);
   });
 
-  tearDown(() async {
-    await db.close();
-    await temp.delete(recursive: true);
-  });
+  tearDown(() => temp.delete(recursive: true));
 
-  /// A project with a shot per entry, each filmed with one take.
-  Future<Project> filmed(List<(String, Duration?)> shots) async {
-    final id = await projects.create(
-      formatId: 'day-in-the-life',
-      formatVersion: 1,
-      title: 'Day in the life: 11/12',
-      shots: [
-        for (final (title, duration) in shots)
-          NewShot(title: title, targetDuration: duration),
-      ],
-    );
-    for (final shot in await projects.shots(id)) {
-      final platformId = 'video-${shot.title}';
-      roll.add(fakeVideo(platformId));
-      roll.files[platformId] = File('/originals/${shot.title}.mov');
-      await projects.addTake(shot.id, (await media.record(platformId))!.id);
+  /// A clip per entry, each in the camera roll as `video-<name>`.
+  List<HandOffClip> filmed(List<(String, Duration?)> shots) {
+    final clips = <HandOffClip>[];
+    for (final (name, length) in shots) {
+      final id = 'video-$name';
+      roll.add(fakeVideo(id));
+      roll.files[id] = File('/originals/$name.mov');
+      clips.add(HandOffClip(id: id, name: name, length: length));
     }
-    return projects.project(id);
+    return clips;
   }
 
   test(
-    'stitches the chosen takes in grid order with their shot durations',
+    'stitches the clips in the order given, each cut to its length',
     () async {
-      final project = await filmed([
-        ('Hook', const Duration(seconds: 3)),
+      final clips = filmed([
         ('Coffee', const Duration(milliseconds: 2500)),
+        ('Hook', const Duration(seconds: 3)),
         ('Sign-off', null),
       ]);
-      final [hook, coffee, signOff] = await projects.shots(project.id);
-      await projects.reorderShots(project.id, [coffee.id, hook.id, signOff.id]);
 
-      await shareVideo.share(project);
+      await shareVideo.share(title, clips);
 
       expect(stitcher.clips!.map((c) => c.path), [
         '/originals/Coffee.mov',
@@ -97,26 +73,38 @@ void main() {
   );
 
   test('can leave the sound out', () async {
-    final project = await filmed([('Hook', const Duration(seconds: 3))]);
+    final clips = filmed([('Hook', const Duration(seconds: 3))]);
 
-    await shareVideo.share(project, withAudio: false);
+    await shareVideo.share(title, clips, withAudio: false);
 
     expect(stitcher.withAudio, isFalse);
   });
 
   test('saves the video to the camera roll, then shares it', () async {
-    final project = await filmed([('Hook', const Duration(seconds: 3))]);
+    final clips = filmed([('Hook', const Duration(seconds: 3))]);
 
-    final video = await shareVideo.share(project);
+    final result = await shareVideo.share(title, clips);
 
     expect(log, ['stitch', 'save', 'share']);
-    expect(saver.saved, [(video.path, 'Day in the life 1112.mp4')]);
-    expect(sharer.shared, [video.path]);
-    expect(video.path, startsWith(temp.path));
+    expect(saver.saved, [(result.video.path, 'Day in the life 1112.mp4')]);
+    expect(sharer.shared, [result.video.path]);
+    expect(result.video.path, startsWith(temp.path));
+    expect(result.sent, isTrue);
+  });
+
+  test('says when the creator closes the share sheet without picking, '
+      'keeping the saved video', () async {
+    final clips = filmed([('Hook', const Duration(seconds: 3))]);
+    sharer.dismiss = true;
+
+    final result = await shareVideo.share(title, clips);
+
+    expect(result.sent, isFalse);
+    expect(saver.saved, hasLength(1));
   });
 
   test('reports downloads across the takes, then stitching', () async {
-    final project = await filmed([
+    final clips = filmed([
       ('Hook', const Duration(seconds: 3)),
       ('Coffee', const Duration(seconds: 3)),
     ]);
@@ -125,7 +113,8 @@ void main() {
     final progress = <(ShareVideoStage, double)>[];
 
     await shareVideo.share(
-      project,
+      title,
+      clips,
       onProgress: (stage, fraction) => progress.add((stage, fraction)),
     );
 
@@ -142,41 +131,34 @@ void main() {
     ]);
   });
 
-  test('names the shot whose take is gone, and stitches nothing', () async {
-    final project = await filmed([
+  test('names the clip whose take is gone, and stitches nothing', () async {
+    final clips = filmed([
       ('Hook', const Duration(seconds: 3)),
       ('Coffee', const Duration(seconds: 3)),
     ]);
     roll.files.remove('video-Coffee');
 
     await expectLater(
-      shareVideo.share(project),
-      throwsA(isA<MissingTake>().having((e) => e.shot.title, 'shot', 'Coffee')),
+      shareVideo.share(title, clips),
+      throwsA(isA<MissingTake>().having((e) => e.id, 'id', 'video-Coffee')),
     );
     expect(log, isEmpty);
   });
 
   test('saves and shares nothing when stitching fails', () async {
-    final project = await filmed([('Hook', const Duration(seconds: 3))]);
+    final clips = filmed([('Hook', const Duration(seconds: 3))]);
     stitcher.error = const StitchException('encoder gave up');
 
     await expectLater(
-      shareVideo.share(project),
+      shareVideo.share(title, clips),
       throwsA(isA<StitchException>()),
     );
     expect(log, ['stitch']);
   });
 
-  test('has nothing to share without a chosen take', () async {
-    final id = await projects.create(
-      formatId: 'day-in-the-life',
-      formatVersion: 1,
-      title: 'Empty',
-      shots: [const NewShot(title: 'Hook')],
-    );
-
+  test('has nothing to share without a clip', () async {
     await expectLater(
-      shareVideo.share(await projects.project(id)),
+      shareVideo.share(title, const []),
       throwsA(isA<NothingToShare>()),
     );
     expect(log, isEmpty);

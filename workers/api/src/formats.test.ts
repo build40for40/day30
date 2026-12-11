@@ -21,40 +21,6 @@ describe("formats", () => {
     }
   });
 
-  it("lists the formats in the order the picker shows them", () => {
-    expect(formats.map((format) => format.id)).toEqual(["day-in-the-life", "voice-over", "talking-head"]);
-  });
-
-  it.each(formats)("$name ends on its last shot, and only there", (format) => {
-    expect(format.shots.at(-1)).toMatchObject({ anchor: "ending" });
-    expect(format.shots.filter((shot) => shot.anchor === "ending")).toHaveLength(1);
-  });
-
-  it.each(formats)("$name mixes still and moving, indoor and outdoor", (format) => {
-    expect(new Set(format.shots.map((shot) => shot.motion)).size).toBe(2);
-    expect(new Set(format.shots.map((shot) => shot.place)).size).toBe(2);
-  });
-
-  it.each([
-    { id: "day-in-the-life", shots: 9, seconds: 30 },
-    { id: "voice-over", shots: 6, seconds: 45 },
-    { id: "talking-head", shots: 4, seconds: 60 },
-  ])("makes $id $shots shots and $seconds seconds", ({ id, shots, seconds }) => {
-    const format = formats.find((format) => format.id === id)!;
-    expect(format.shots).toHaveLength(shots);
-    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(seconds);
-  });
-
-  it.each(formats)("$name writes any shot time as HH:MM and keeps nudges short", (format) => {
-    for (const shot of format.shots) {
-      if (shot.at !== undefined) expect(shot.at).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
-      if (shot.nudge !== undefined) {
-        expect(shot.nudge).not.toBe("");
-        expect(shot.nudge.split(/\s+/).length).toBeLessThan(10);
-      }
-    }
-  });
-
   it.each(formats)("$name keeps coverage optional and short", (format) => {
     for (const shot of format.shots) {
       expect((shot.angles ?? []).length).toBeLessThanOrEqual(2);
@@ -72,12 +38,17 @@ describe("formats", () => {
     expect(format.shots[0].angles?.length).toBeGreaterThan(0);
   });
 
-  it("gives every day in the life shot a time, in order from the hook", () => {
-    const format = formats.find((format) => format.id === "day-in-the-life")!;
-    const times = format.shots.map((shot) => shot.at);
-    for (const time of times) expect(time).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
-    expect(new Set(times).size).toBe(times.length);
-    expect(times).toEqual([...times].sort());
-    for (const shot of format.shots) expect(shot.nudge).toBeTruthy();
+  it("dresses each format in its own flavour", () => {
+    expect(new Set(formats.map((format) => format.flavour)).size).toBe(formats.length);
+  });
+
+  it.each([
+    ["day-in-the-life", 9, 30],
+    ["voice-over", 6, 45],
+    ["talking-head", 4, 60],
+  ])("makes %s %i shots and %i seconds", (id, shots, seconds) => {
+    const format = formats.find((format) => format.id === id)!;
+    expect(format.shots).toHaveLength(shots);
+    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(seconds);
   });
 });

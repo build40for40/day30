@@ -8,7 +8,7 @@ import 'data/media_repository.dart';
 import 'data/projects_repository.dart';
 import 'data/shot_camera.dart';
 import 'data/take_thumbnails.dart';
-import 'shot_box.dart' show RecordButton, StopTimer, SwitchCameraButton;
+import 'shot_box.dart' show RecordButton, StopTimer;
 import 'shot_grid.dart' show takesLabel;
 import 'templates.dart';
 import 'theme.dart';
@@ -562,9 +562,26 @@ class _CameraGridScreenState extends State<CameraGridScreen> {
                           Expanded(
                             child: Align(
                               alignment: Alignment.centerRight,
-                              child: live && !_filming
-                                  ? SwitchCameraButton(
-                                      onPressed: idle ? _flip : null,
+                              child: live && widget.camera.canFlip
+                                  ? IconButton(
+                                      key: const Key('flip-camera'),
+                                      tooltip: 'Flip the camera',
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(48, 48),
+                                        backgroundColor: Brand.clapper
+                                            .withValues(alpha: 0.5),
+                                        foregroundColor: Brand.white,
+                                        disabledBackgroundColor: Brand.clapper
+                                            .withValues(alpha: 0.3),
+                                        disabledForegroundColor: Brand.silver,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.cameraswitch_rounded,
+                                      ),
+                                      onPressed:
+                                          _camera == _Camera.ready && idle
+                                          ? _flip
+                                          : null,
                                     )
                                   : null,
                             ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:day30/api.dart';
+import 'package:day30/format_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,7 +22,7 @@ void main() {
   );
 
   http.Response ok(Map<String, Object?> body) =>
-      http.Response(jsonEncode(body), 200);
+      http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
 
   setUp(() {
     tokens = FakeTokenSource();
@@ -123,4 +124,31 @@ void main() {
       ),
     );
   });
+
+  test(
+    'posts the idea and repeats the same brief after token refresh',
+    () async {
+      final plan =
+          await apiAnswering([http.Response('{}', 401), ok(fakeReelPlan)]).plan(
+            'Pack mugs at my ceramics studio 🏺',
+            ReelFormat.dayInTheLifeTalkingHead,
+          );
+
+      expect(requests.map((request) => request.method), ['POST', 'POST']);
+      expect(requests.first.url.path, '/api/v1/plan');
+      expect(jsonDecode(utf8.decode(requests.first.bodyBytes)), {
+        'idea': 'Pack mugs at my ceramics studio 🏺',
+        'format': 'day-in-the-life-talking-head',
+      });
+      expect(requests.last.bodyBytes, requests.first.bodyBytes);
+      expect(requests.last.headers['Authorization'], 'Bearer token-2');
+      expect(plan.durationMs, 15500);
+      expect(plan.shots[1].range, '0:03–0:06.5');
+      expect(plan.toClipboardText(), contains('0:03–0:06.5 · 3.5s'));
+      expect(
+        plan.toClipboardText(),
+        contains('instagram.com/reel/DeKKrnwOYEO/'),
+      );
+    },
+  );
 }

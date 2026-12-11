@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -26,16 +27,21 @@ abstract interface class ShotCamera {
   bool get isOpen;
 
   /// Turns the camera on, asking for the camera and microphone if needed.
-  /// Throws [ShotCameraException] when it can't. Safe to call when open.
+  /// Throws [ShotCameraException] when it can't. Safe to call when open,
+  /// and while opening, when it waits for that open instead of starting
+  /// another. If [close] comes first, it returns with the camera closed.
   Future<void> open();
 
   /// The live picture. It fills whatever box it's given, cropping rather
-  /// than stretching, so put it in a 9:16 box to see the whole frame.
-  /// Only build it while [isOpen].
+  /// than stretching: the file is always 9:16, so a taller box shows less
+  /// at the sides than gets filmed. Only build it while [isOpen].
   Widget preview();
 
-  /// Switches between the back and the front camera. Not while filming.
-  /// Throws [ShotCameraException] when the other camera can't be opened.
+  /// Whether the phone has a camera on each side, known once it's open.
+  bool get canFlip;
+
+  /// Swaps between the front and back camera, closing and reopening it.
+  /// Throws [ShotCameraException] while filming.
   Future<void> flip();
 
   /// Starts filming a take.
@@ -46,44 +52,104 @@ abstract interface class ShotCamera {
   Future<String> stop();
 
   /// Turns the camera off, throwing away a take that's still being filmed.
-  /// Safe to call when closed.
+  /// Safe to call when closed, and while opening.
   Future<void> close();
 }
+
+typedef CameraFactory = CameraController Function(CameraDescription camera);
 
 /// The real camera: the `camera` plugin films to a temporary file, and
 /// `photo_manager` moves it into the camera roll.
 class PluginShotCamera implements ShotCamera {
-  PluginShotCamera({this.lens = CameraLensDirection.back});
+  PluginShotCamera({
+    this._lens = CameraLensDirection.back,
+    this._cameras = availableCameras,
+    this._newController = _controller1080p,
+  });
 
-  /// Which way the camera faces. The back camera to begin with.
-  CameraLensDirection lens;
+  final Future<List<CameraDescription>> Function() _cameras;
+  final CameraFactory _newController;
 
+  CameraLensDirection _lens;
+
+  /// Which way the camera faces, or will once it opens.
+  CameraLensDirection get lens => _lens;
+
+  List<CameraDescription> _found = const [];
   CameraController? _controller;
+
+  /// Bumped by [close], so an open still in flight knows to let go.
+  int _generation = 0;
+
+  /// Every open and close runs here one after another. The plugin keeps a
+  /// single camera session, so a second controller made while the first is
+  /// still opening steals its preview and leaves a blank box.
+  Future<void> _queue = Future.value();
+  ({int generation, Future<void> done})? _opening;
+
+  // 1080p from a 16:9 sensor, which held upright is 9:16.
+  static CameraController _controller1080p(CameraDescription camera) =>
+      CameraController(camera, ResolutionPreset.veryHigh);
 
   @override
   bool get isOpen => _controller?.value.isInitialized ?? false;
 
   @override
-  Future<void> open() async {
-    if (isOpen) return;
+  bool get canFlip =>
+      _found.any((c) => c.lensDirection == CameraLensDirection.front) &&
+      _found.any((c) => c.lensDirection == CameraLensDirection.back);
+
+  Future<void> _serially(Future<void> Function() task) {
+    final done = _queue.then((_) => task());
+    _queue = done.catchError((Object _) {});
+    return done;
+  }
+
+  @override
+  Future<void> open() {
+    if (isOpen) return Future.value();
+    final opening = _opening;
+    if (opening != null && opening.generation == _generation) {
+      return opening.done;
+    }
+    final generation = _generation;
+    final done = _serially(() => _open(generation));
+    final mine = (generation: generation, done: done);
+    _opening = mine;
+    done.catchError((Object _) {}).whenComplete(() {
+      if (identical(_opening, mine)) _opening = null;
+    });
+    return done;
+  }
+
+  Future<void> _open(int generation) async {
+    bool stale() => generation != _generation;
+    if (stale() || isOpen) return;
     CameraController? controller;
     try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) {
+      _found = await _cameras();
+      if (_found.isEmpty) {
         throw const ShotCameraException('This phone has no camera');
       }
-      final camera = cameras.firstWhere(
-        (camera) => camera.lensDirection == lens,
-        orElse: () => cameras.first,
+      if (stale()) return;
+      final camera = _found.firstWhere(
+        (camera) => camera.lensDirection == _lens,
+        orElse: () => _found.first,
       );
-      // 1080p from a 16:9 sensor, which held upright is 9:16.
-      controller = CameraController(camera, ResolutionPreset.veryHigh);
+      controller = _newController(camera);
       await controller.initialize();
-      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
-      await controller.prepareForVideoRecording();
+      if (!stale()) {
+        await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      }
+      if (!stale()) await controller.prepareForVideoRecording();
+      if (stale()) {
+        await controller.dispose();
+        return;
+      }
       _controller = controller;
     } on CameraException catch (error) {
       await controller?.dispose();
+      if (stale()) return;
       throw ShotCameraException(
         error.description ?? error.code,
         denied:
@@ -94,30 +160,43 @@ class PluginShotCamera implements ShotCamera {
   }
 
   @override
-  Future<void> flip() async {
-    await close();
-    lens = lens == CameraLensDirection.back
-        ? CameraLensDirection.front
-        : CameraLensDirection.back;
-    await open();
+  Widget preview() {
+    final controller = _controller;
+    if (controller == null) return const SizedBox.expand();
+    return ValueListenableBuilder<CameraValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final size = value.previewSize;
+        if (!value.isInitialized || size == null) {
+          return const SizedBox.expand();
+        }
+        // previewSize is the sensor's, on its side: swap it for an upright
+        // phone.
+        return ClipRect(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: size.height,
+              height: size.width,
+              child: CameraPreview(controller),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
-  Widget preview() {
-    final controller = _controller;
-    final size = controller?.value.previewSize;
-    if (controller == null || size == null) return const SizedBox.expand();
-    // previewSize is the sensor's, on its side: swap it for an upright phone.
-    return ClipRect(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: size.height,
-          height: size.width,
-          child: CameraPreview(controller),
-        ),
-      ),
-    );
+  Future<void> flip() async {
+    if (_controller?.value.isRecordingVideo ?? false) {
+      throw const ShotCameraException("Can't flip mid take");
+    }
+    if (!canFlip) return;
+    _lens = _lens == CameraLensDirection.front
+        ? CameraLensDirection.back
+        : CameraLensDirection.front;
+    await close();
+    await open();
   }
 
   @override
@@ -164,10 +243,11 @@ class PluginShotCamera implements ShotCamera {
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    _generation++;
     final controller = _controller;
     _controller = null;
-    await controller?.dispose();
+    return _serially(() async => controller?.dispose());
   }
 
   /// The camera roll needs a file name it recognises as a video.
@@ -189,16 +269,25 @@ class FakeShotCamera implements ShotCamera {
   /// Set to make [open] throw, as if the camera couldn't be used.
   ShotCameraException? openError;
 
+  /// Set to hold [open] until it completes, like a permission prompt does.
+  Completer<void>? openGate;
+
+  /// Set to false for a phone with one camera.
+  @override
+  bool canFlip = true;
+
   /// Called with each id just before [stop] returns it, so a test can put
   /// the video in its fake camera roll the way saving would.
   void Function(String id)? onSaved;
 
   bool recording = false;
+  bool front = false;
   int opens = 0;
   int starts = 0;
   int stops = 0;
   int flips = 0;
   bool _open = false;
+  int _generation = 0;
 
   @override
   bool get isOpen => _open;
@@ -206,23 +295,29 @@ class FakeShotCamera implements ShotCamera {
   @override
   Future<void> open() async {
     opens++;
+    final generation = _generation;
+    await openGate?.future;
+    if (generation != _generation) return;
     final error = openError;
     if (error != null) throw error;
     _open = true;
   }
 
   @override
-  Future<void> flip() async {
-    flips++;
-    final error = openError;
-    if (error != null) {
-      _open = false;
-      throw error;
-    }
-  }
+  Widget preview() => KeyedSubtree(
+    key: Key(front ? 'fake-camera-preview-front' : 'fake-camera-preview'),
+    child: const SizedBox.expand(),
+  );
 
   @override
-  Widget preview() => const SizedBox.expand(key: Key('fake-camera-preview'));
+  Future<void> flip() async {
+    if (recording) throw const ShotCameraException("Can't flip mid take");
+    if (!canFlip) return;
+    flips++;
+    front = !front;
+    await close();
+    await open();
+  }
 
   @override
   Future<void> start() async {
@@ -245,6 +340,7 @@ class FakeShotCamera implements ShotCamera {
 
   @override
   Future<void> close() async {
+    _generation++;
     _open = false;
     recording = false;
   }

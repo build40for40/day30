@@ -2,46 +2,12 @@
   "id": "talking-head",
   "version": 1,
   "name": "Talking head",
-  "summary": "You, the camera and one clear idea.",
+  "summary": "Just you, the camera and something to say.",
   "flavour": "lilac",
   "shots": [
-    {
-      "title": "Hook line to camera",
-      "description": "One line, straight to camera, that stops the scroll.",
-      "seconds": 3,
-      "anchor": "hook",
-      "motion": "still",
-      "place": "indoor",
-      "angles": [
-        {
-          "label": "Shorter",
-          "direction": "Say it again in half the words."
-        }
-      ]
-    },
-    {
-      "title": "The problem, in your words",
-      "description": "Say what's going wrong, the way you'd tell a friend.",
-      "seconds": 15,
-      "anchor": "middle",
-      "motion": "still",
-      "place": "indoor"
-    },
-    {
-      "title": "Three points, a breath each",
-      "description": "Walk and talk through three quick points, one breath each.",
-      "seconds": 30,
-      "anchor": "middle",
-      "motion": "moving",
-      "place": "outdoor"
-    },
-    {
-      "title": "Sign-off and what's next",
-      "description": "Wrap up and tell them the one thing to do next.",
-      "seconds": 12,
-      "anchor": "ending",
-      "motion": "still",
-      "place": "outdoor"
-    }
+    {"title": "Hook: one line to camera", "description": "Your punchiest line, straight to camera. Start mid thought.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Shorter", "direction": "Say it again in half the words."}, {"label": "Closer", "direction": "Same line, phone a step closer."}], "setup": ["Phone at eye level, face the window."]},
+    {"title": "The problem, in your own words", "description": "What's wrong, the way you'd tell a mate.", "seconds": 15, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Walking", "direction": "Same bit, walking towards the camera."}]},
+    {"title": "Three points, one breath each", "description": "Your three points, one breath each. Count them on your fingers.", "seconds": 30, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Side", "direction": "Same three points, phone off to one side."}], "setup": ["Know your three points before you hit record.", "Pause between points so the cuts are easy."]},
+    {"title": "Sign-off and what to do next", "description": "Sum it up and say what to do next, on the move.", "seconds": 12, "anchor": "ending", "motion": "moving", "place": "outdoor", "angles": [{"label": "Again", "direction": "Same line, one more time. Pick the best later."}], "setup": ["Elbows in, walk slower than feels normal."], "prep": "Sign-off next. Pop outside for this one."}
   ]
 }

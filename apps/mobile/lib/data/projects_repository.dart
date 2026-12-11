@@ -105,9 +105,7 @@ class ProjectsRepository {
 
   /// Starts a project from [template], one shot per template shot, titled
   /// with today's date like "Day in the life, 11 Dec". The template must
-  /// already be saved in `formats`. A shot with a time of day gets its
-  /// reminder at that time today, even when today has already passed it:
-  /// the project is today's shoot, so a passed time is simply never booked.
+  /// already be saved in `formats`.
   Future<int> start(Template template) => create(
     formatId: template.id,
     formatVersion: template.version,
@@ -121,11 +119,13 @@ class ProjectsRepository {
           anchor: shot.anchor,
           motion: shot.motion,
           place: shot.place,
-          nudge: shot.nudge,
-          reminderAt: shot.at?.on(_clock.now()),
         ),
     ],
   );
+
+  Future<Project> project(int projectId) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(projectId))).getSingle();
 
   /// The newest project of this format that hasn't been handed off, for
   /// carrying on where the creator left off.
@@ -177,6 +177,34 @@ class ProjectsRepository {
             ..where((s) => s.projectId.equals(projectId))
             ..orderBy([(s) => OrderingTerm.asc(s.position)]))
           .get();
+
+  /// IDs of planned reminders for shots that still need filming.
+  Stream<Set<int>> watchReminderShotIds() =>
+      (_db.select(_db.shots)..where(
+            (shot) =>
+                shot.reminderAt.isNotNull() &
+                shot.status.equalsValue(ShotStatus.toDo),
+          ))
+          .watch()
+          .map((shots) => {for (final shot in shots) shot.id});
+
+  Future<void> replaceShotReminders(int projectId, Map<int, DateTime> times) =>
+      _db.transaction(() async {
+        final inProject = _db.update(_db.shots)
+          ..where((shot) => shot.projectId.equals(projectId));
+        await inProject.write(const ShotsCompanion(reminderAt: Value(null)));
+        for (final entry in times.entries) {
+          final changed =
+              await (_db.update(_db.shots)..where(
+                    (shot) =>
+                        shot.projectId.equals(projectId) &
+                        shot.id.equals(entry.key) &
+                        shot.status.equalsValue(ShotStatus.toDo),
+                  ))
+                  .write(ShotsCompanion(reminderAt: Value(entry.value)));
+          if (changed != 1) throw StateError('Shot is no longer available');
+        }
+      });
 
   /// Puts the project's shots in the order of [shotIds], which must name
   /// every one of them exactly once.
@@ -284,9 +312,10 @@ class ProjectsRepository {
     ];
   }
 
-  Future<Project> project(int projectId) => (_db.select(
-    _db.projects,
-  )..where((p) => p.id.equals(projectId))).getSingle();
+  /// Deletes the project with its plan, shots and takes, so its template
+  /// starts afresh. The videos stay in the camera roll and in `assets`.
+  Future<void> abandon(int projectId) =>
+      (_db.delete(_db.projects)..where((p) => p.id.equals(projectId))).go();
 }
 
 const _months = [
