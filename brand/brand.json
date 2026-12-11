@@ -419,7 +419,7 @@
       "Nine takes? Pick your favourite, we'll keep the rest",
       "That's a wrap. Your day's ready to stitch"
     ],
-    "status": "Draft samples, waiting for the creator's reaction"
+    "status": "Signed off on 11 December 2026"
   },
   "audiences": {
     "views": [
@@ -460,7 +460,6 @@
     "items": [
       "The name: Shotlist is a working name",
       "The logo: none yet, the wordmark is Shotlist in Inter Tight 800 for now",
-      "Voice samples are drafts until the creator reacts to them",
       "Whether a format's flavour should follow its sentiment (joy, surprise) instead of its type, once formats are defined"
     ]
   }
