@@ -38,7 +38,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>So you can film each shot on your list without leaving the app.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>So the takes you film have sound.</string>
+	<string>So the takes you film have sound, and so you can say your plan out loud.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>So we can write down what you say about your plan. You can fix the words before we use them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>So the takes you film land straight in your camera roll.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
