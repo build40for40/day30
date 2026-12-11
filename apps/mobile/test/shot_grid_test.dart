@@ -5,10 +5,12 @@ import 'package:day30/data/test_fills.dart';
 import 'package:day30/shot_grid.dart';
 import 'package:day30/templates.dart';
 import 'package:day30/theme.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/take_fakes.dart';
 
 void main() {
   final clock = Clock(phone: () => DateTime.utc(2026, 12, 11, 12));
@@ -122,6 +124,45 @@ void main() {
 
     expect(find.text('2 takes'), findsOneWidget);
     expect(shown(tester, 'shots-done'), '1 of 3 shots');
+
+    await closeGrid(tester);
+  });
+
+  testWidgets('shows the chosen take in a filled box', (tester) async {
+    await fills.fillNext(projectId);
+    final thumbnails = FakeTakeThumbnails();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: shotlistTheme(),
+        home: Scaffold(
+          body: ShotGrid(
+            projects: projects,
+            projectId: projectId,
+            template: template,
+            thumbnails: thumbnails,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('shot-take-1')), findsOneWidget);
+    expect(find.byKey(const Key('shot-take-2')), findsNothing);
+    expect(thumbnails.asked, hasLength(1));
+    expect(find.text("Hook: today's promise"), findsNothing);
+    expect(find.text('1 clip'), findsOneWidget);
+
+    await closeGrid(tester);
+  });
+
+  testWidgets('says when the chosen clip is missing', (tester) async {
+    await fills.fillNext(projectId);
+    await db
+        .update(db.assets)
+        .write(const AssetsCompanion(missing: Value(true)));
+    await showGrid(tester);
+
+    expect(find.text('Clip missing, tap to refill'), findsOneWidget);
 
     await closeGrid(tester);
   });

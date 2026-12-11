@@ -365,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           projects: projects,
                           projectId: open.projectId,
                           template: open.template,
+                          thumbnails: phone.thumbnails,
                           onOpen: (box) => _openBox(db, open.template, box),
                           onHandOff: () =>
                               setState(() => _step = _Step.handOff),
