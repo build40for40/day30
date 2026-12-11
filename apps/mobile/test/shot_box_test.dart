@@ -1,0 +1,315 @@
+import 'dart:async';
+
+import 'package:day30/clock.dart';
+import 'package:day30/data/database.dart';
+import 'package:day30/data/media_repository.dart';
+import 'package:day30/data/projects_repository.dart';
+import 'package:day30/data/recent_videos.dart';
+import 'package:day30/data/shot_camera.dart';
+import 'package:day30/shot_box.dart';
+import 'package:day30/templates.dart';
+import 'package:day30/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fakes.dart';
+
+/// A stop timer the test fires by hand.
+class HandTimer implements Timer {
+  HandTimer(this.after, this._stop);
+
+  final Duration after;
+  final void Function() _stop;
+  bool cancelled = false;
+  bool fired = false;
+
+  void fire() {
+    if (cancelled || fired) return;
+    fired = true;
+    _stop();
+  }
+
+  @override
+  void cancel() => cancelled = true;
+
+  @override
+  bool get isActive => !cancelled && !fired;
+
+  @override
+  int get tick => fired ? 1 : 0;
+}
+
+void main() {
+  final clock = Clock(phone: () => DateTime.utc(2026, 12, 11, 12));
+  final template = Template.fromJson(fakeFormatJson());
+  late AppDatabase db;
+  late ProjectsRepository projects;
+  late FakeCameraRoll cameraRoll;
+  late MediaRepository media;
+  late FakeShotCamera camera;
+  late FakeRecentVideos recents;
+  late List<HandTimer> timers;
+  late List<Shot> shots;
+  late int filled;
+
+  setUp(() async {
+    db = memoryDatabase();
+    projects = ProjectsRepository(db, clock);
+    cameraRoll = FakeCameraRoll();
+    media = MediaRepository(db, cameraRoll, clock);
+    camera = FakeShotCamera()..onSaved = (id) => cameraRoll.add(fakeVideo(id));
+    recents = FakeRecentVideos();
+    timers = [];
+    filled = 0;
+    await addFormat(db);
+    shots = await projects.shots(await projects.start(template));
+  });
+
+  tearDown(() => db.close());
+
+  void addToRoll(String id, {Duration duration = const Duration(seconds: 4)}) {
+    cameraRoll.add(fakeVideo(id));
+    recents.videos.add(RecentVideo(id: id, duration: duration));
+  }
+
+  Future<void> showBox(WidgetTester tester, {int shot = 0}) async {
+    // A phone, so anything that doesn't fit at 390 wide fails the test.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: shotlistTheme(),
+        home: ShotBoxScreen(
+          shot: shots[shot],
+          projects: projects,
+          media: media,
+          camera: camera,
+          recents: recents,
+          onFilled: () => filled++,
+          createTimer: (after, stop) {
+            final timer = HandTimer(after, stop);
+            timers.add(timer);
+            return timer;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  /// Lets the screen's database writes, which need real time, finish.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 50 && filled == 0; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+  }
+
+  testWidgets('shows the shot number, direction and duration', (tester) async {
+    await showBox(tester, shot: 1);
+
+    expect(find.text('Shot 2'), findsOneWidget);
+    expect(find.text('Commute time-lapse'), findsOneWidget);
+    expect(
+      find.text('Prop the phone and let the journey rush past.'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('shot-duration'))).data,
+      contains('4 seconds'),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('duration-pill')),
+        matching: find.text('4s'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget);
+    expect(find.byKey(const Key('record-button')), findsOneWidget);
+    expect(camera.isOpen, isTrue);
+  });
+
+  testWidgets('lays the camera roll out as a sideways strip', (tester) async {
+    addToRoll('roll-1');
+    addToRoll('roll-2', duration: const Duration(seconds: 75));
+    await showBox(tester);
+
+    final first = tester.getRect(find.byKey(const Key('recent-video-roll-1')));
+    final second = tester.getRect(find.byKey(const Key('recent-video-roll-2')));
+    expect(first.width, 64);
+    expect(first.width / first.height, closeTo(9 / 16, 0.001));
+    expect(first.left, Brand.margin);
+    expect(second.left - first.right, 8);
+    expect(second.top, first.top);
+    expect(find.text('0:04'), findsOneWidget);
+    expect(find.text('1:15'), findsOneWidget);
+    expect(
+      first.top,
+      greaterThan(tester.getRect(find.byKey(const Key('record-button'))).top),
+    );
+  });
+
+  testWidgets('tapping a camera roll video fills the box', (tester) async {
+    addToRoll('roll-1');
+    addToRoll('roll-2');
+    await showBox(tester, shot: 1);
+
+    await tester.tap(find.byKey(const Key('recent-video-roll-2')));
+    await settle(tester);
+
+    expect(filled, 1);
+    final takes = (await tester.runAsync(() => projects.takes(shots[1].id)))!;
+    expect(takes, hasLength(1));
+    expect(takes.single.chosen, isTrue);
+    final asset = (await tester.runAsync(
+      () => media.asset(takes.single.assetId),
+    ))!;
+    expect(asset.platformId, 'roll-2');
+    final shot = (await tester.runAsync(
+      () => projects.shots(shots[1].projectId),
+    ))![1];
+    expect(shot.status, ShotStatus.filmed);
+    expect(camera.starts, 0);
+  });
+
+  testWidgets('filming a take saves it and fills the box', (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump();
+    expect(camera.recording, isTrue);
+    expect(find.text('Filming, stops at 3s'), findsOneWidget);
+    expect(filled, 0);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await settle(tester);
+
+    expect(camera.recording, isFalse);
+    expect(timers.single.cancelled, isTrue);
+    expect(cameraRoll.videos.keys, ['fake-take-1']);
+    expect(filled, 1);
+    final takes = (await tester.runAsync(() => projects.takes(shots[0].id)))!;
+    final asset = (await tester.runAsync(
+      () => media.asset(takes.single.assetId),
+    ))!;
+    expect(asset.platformId, 'fake-take-1');
+  });
+
+  testWidgets('filming stops by itself at the target duration', (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump();
+    expect(timers.single.after, const Duration(seconds: 3));
+    expect(camera.recording, isTrue);
+
+    timers.single.fire();
+    await settle(tester);
+
+    expect(camera.recording, isFalse);
+    expect(camera.stops, 1);
+    expect(filled, 1);
+    final takes = (await tester.runAsync(() => projects.takes(shots[0].id)))!;
+    expect(takes, hasLength(1));
+  });
+
+  testWidgets('the default timer stops filming too', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: shotlistTheme(),
+        home: ShotBoxScreen(
+          shot: shots[0],
+          projects: projects,
+          media: media,
+          camera: camera,
+          recents: recents,
+          onFilled: () => filled++,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(camera.recording, isTrue);
+    await tester.pump(const Duration(milliseconds: 200));
+    await settle(tester);
+
+    expect(camera.recording, isFalse);
+    expect(filled, 1);
+  });
+
+  testWidgets('says so when the camera roll is off limits, and tries again', (
+    tester,
+  ) async {
+    recents.denied = true;
+    addToRoll('roll-1');
+    await showBox(tester);
+
+    expect(find.byKey(const Key('camera-roll-denied')), findsOneWidget);
+    expect(find.textContaining("can't see your camera roll"), findsOneWidget);
+    expect(find.byKey(const Key('recent-video-roll-1')), findsNothing);
+    expect(find.byKey(const Key('record-button')), findsOneWidget);
+
+    await tester.tap(find.text('Open settings'));
+    expect(recents.settingsOpened, 1);
+
+    recents.denied = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(recents.requests, 2);
+    expect(find.byKey(const Key('camera-roll-denied')), findsNothing);
+    expect(find.byKey(const Key('recent-video-roll-1')), findsOneWidget);
+  });
+
+  testWidgets('says so when the camera is off limits, and tries again', (
+    tester,
+  ) async {
+    camera.openError = const ShotCameraException('no', denied: true);
+    addToRoll('roll-1');
+    await showBox(tester);
+
+    expect(find.byKey(const Key('camera-denied')), findsOneWidget);
+    expect(find.byKey(const Key('record-button')), findsNothing);
+    expect(find.byKey(const Key('recent-video-roll-1')), findsOneWidget);
+
+    camera.openError = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('camera-denied')), findsNothing);
+    expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget);
+  });
+
+  testWidgets("a clip the camera roll can't find doesn't fill the box", (
+    tester,
+  ) async {
+    recents.videos.add(
+      const RecentVideo(id: 'gone', duration: Duration(seconds: 2)),
+    );
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('recent-video-gone')));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+
+    expect(filled, 0);
+    expect(find.textContaining("couldn't find that clip"), findsOneWidget);
+  });
+
+  testWidgets('turns the camera off when the screen closes', (tester) async {
+    await showBox(tester);
+    expect(camera.isOpen, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+
+    expect(camera.isOpen, isFalse);
+  });
+}

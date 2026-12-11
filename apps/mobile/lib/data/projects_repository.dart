@@ -40,10 +40,13 @@ class ChosenTake {
 
 /// One box of the shot grid: a shot and how many takes it holds.
 class ShotBox {
-  const ShotBox({required this.shot, required this.takes});
+  const ShotBox({required this.shot, required this.takes, this.chosen});
 
   final Shot shot;
   final int takes;
+
+  /// The video of the take the creator chose, when the box has one.
+  final Asset? chosen;
 
   bool get filled => takes > 0;
 }
@@ -149,12 +152,20 @@ class ProjectsRepository {
           ..where(_db.shots.projectId.equals(projectId))
           ..groupBy([_db.shots.id])
           ..orderBy([OrderingTerm.asc(_db.shots.position)]);
-    return query.watch().map(
-      (rows) => [
+    return query.watch().asyncMap((rows) async {
+      final chosen = {
+        for (final take in await chosenTakes(projectId))
+          take.shot.id: take.asset,
+      };
+      return [
         for (final row in rows)
-          ShotBox(shot: row.readTable(_db.shots), takes: row.read(takes)!),
-      ],
-    );
+          ShotBox(
+            shot: row.readTable(_db.shots),
+            takes: row.read(takes)!,
+            chosen: chosen[row.readTable(_db.shots).id],
+          ),
+      ];
+    });
   }
 
   Future<List<Shot>> shots(int projectId) =>

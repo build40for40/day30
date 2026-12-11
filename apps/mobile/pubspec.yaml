@@ -8,6 +8,7 @@ environment:
   flutter: 3.47.9
 
 dependencies:
+  camera: ^0.12.2
   crypto: ^3.0.8
   drift: ^2.36.0
   flutter:
@@ -18,6 +19,8 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.6
   photo_manager: ^3.12.0
+  share_plus: ^13.3.1
+  speech_to_text: ^7.5.0
   sqlite3: ^3.9.3
 
 dev_dependencies:
