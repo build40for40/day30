@@ -37,7 +37,7 @@ describe("api", () => {
     const response = await call("/api/v1/formats", await signedIn());
     expect(response.status).toBe(200);
     const { formats } = await response.json<{ formats: Format[] }>();
-    expect(formats.map((format) => format.id)).toEqual(["day-in-the-life"]);
+    expect(formats.map((format) => format.id)).toEqual(["day-in-the-life", "voice-over", "talking-head"]);
   });
 
   it("refuses /formats without a valid token, and anything but GET", async () => {

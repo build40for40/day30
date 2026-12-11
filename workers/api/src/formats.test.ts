@@ -21,9 +21,27 @@ describe("formats", () => {
     }
   });
 
-  it("makes day in the life nine shots and 30 seconds", () => {
-    const format = formats.find((format) => format.id === "day-in-the-life")!;
-    expect(format.shots).toHaveLength(9);
-    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(30);
+  it("lists the formats in the order the picker shows them", () => {
+    expect(formats.map((format) => format.id)).toEqual(["day-in-the-life", "voice-over", "talking-head"]);
+  });
+
+  it.each(formats)("$name ends on its last shot, and only there", (format) => {
+    expect(format.shots.at(-1)).toMatchObject({ anchor: "ending" });
+    expect(format.shots.filter((shot) => shot.anchor === "ending")).toHaveLength(1);
+  });
+
+  it.each(formats)("$name mixes still and moving, indoor and outdoor", (format) => {
+    expect(new Set(format.shots.map((shot) => shot.motion)).size).toBe(2);
+    expect(new Set(format.shots.map((shot) => shot.place)).size).toBe(2);
+  });
+
+  it.each([
+    { id: "day-in-the-life", shots: 9, seconds: 30 },
+    { id: "voice-over", shots: 6, seconds: 45 },
+    { id: "talking-head", shots: 4, seconds: 60 },
+  ])("makes $id $shots shots and $seconds seconds", ({ id, shots, seconds }) => {
+    const format = formats.find((format) => format.id === id)!;
+    expect(format.shots).toHaveLength(shots);
+    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(seconds);
   });
 });
