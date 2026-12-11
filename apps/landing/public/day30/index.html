@@ -199,10 +199,9 @@
           <h1 id="title">Content creators: never miss a moment again</h1>
           <p class="sub">Shotlist is your assistant director in your pocket. Choose the kind of video you want to make, we remind you of all the shots you need to take, and we even tell you when's a good time to film during your busy day.</p>
           <div class="actions">
-            <button class="btn primary" id="try" type="button">Try the demo</button>
-            <button class="btn" id="play" type="button">Play the whole day</button>
+            <button class="btn primary" id="play" type="button">Play the demo</button>
           </div>
-          <p class="hint" id="status" aria-live="polite">0 of 9 shots filmed. Tap the box marked Next.</p>
+          <p class="hint" id="status" aria-live="polite">0 of 9 shots filmed. Or tap the box marked Next to film it yourself.</p>
         </div>
         <ol class="steps">
           <li><div><b>Choose your video</b><span>Day in the life, voice over or talking head.</span></div></li>
@@ -259,12 +258,12 @@
       </section>
 
       <section class="formats" aria-labelledby="formats-title">
-        <h2 id="formats-title">Three formats to start</h2>
-        <p class="lead">Each one is a proven short video, broken into the shots it needs. The format does the directing, you do the filming.</p>
+        <h2 id="formats-title">Shotlist is in beta</h2>
+        <p class="lead">We're starting with three proven short video formats, each broken down into the shots it needs. The format does the directing, you do the filming.</p>
         <div class="cards">
           <article class="card flavour-tangerine"><span class="cap">Day in the life</span><p>Small moments from morning to night.</p><small>9 shots, about 30 seconds</small><img src="/day30/img/coffee-cup.png" alt="" width="240" height="360" loading="lazy"></article>
-          <article class="card flavour-matcha"><span class="cap">Voice over</span><p>B-roll to sit under your voice.</p><small>6 shots, about 45 seconds</small><img src="/day30/img/headphones.png" alt="" width="240" height="360" loading="lazy"></article>
-          <article class="card flavour-lilac"><span class="cap">Talking head</span><p>Hook, the problem, three points, sign-off.</p><small>4 shots, about 60 seconds</small><img src="/day30/img/phone-tripod.png" alt="" width="240" height="360" loading="lazy"></article>
+          <article class="card flavour-matcha"><span class="cap">Voice over</span><p>B-roll to sit under your voice.</p><small>12 shots, about 36 seconds</small><img src="/day30/img/microphone.png" alt="" width="240" height="360" loading="lazy"></article>
+          <article class="card flavour-lilac"><span class="cap">Talking head</span><p>Hook, the problem, lessons, sign-off.</p><small>9 shots, about 42 seconds</small><img src="/day30/img/phone-tripod.png" alt="" width="240" height="360" loading="lazy"></article>
         </div>
       </section>
 
@@ -330,7 +329,7 @@
           $("ptitle").textContent = n === 9 ? "That's a wrap" : "Day in the life";
           $("handoff").disabled = n < 9;
           $("handoff").classList.toggle("on", n === 9);
-          $("status").textContent = n === 9 ? "All 9 shots filmed. Share and export." : `${n} of 9 shots filmed.${n ? "" : " Tap the box marked Next."}`;
+          $("status").textContent = n === 9 ? "All 9 shots filmed. Share and export." : `${n} of 9 shots filmed.${n ? "" : " Or tap the box marked Next to film it yourself."}`;
         }
 
         async function nudge(i) {
@@ -410,7 +409,7 @@
           run++;
           playing = false; recording = false;
           done.fill(false);
-          $("play").textContent = "Play the whole day";
+          $("play").textContent = "Play the demo";
           $("rec").classList.remove("on");
           closeShot();
           $("reel").classList.remove("open");
@@ -426,7 +425,7 @@
           if (next() < 0) reset();
           const myRun = ++run;
           playing = true;
-          $("play").textContent = "Stop the day";
+          $("play").textContent = "Stop the demo";
           while (next() >= 0) {
             const i = next();
             nudge(i);
@@ -439,7 +438,7 @@
           $("push").classList.remove("show");
           await wait(600); if (myRun !== run) return;
           playing = false;
-          $("play").textContent = "Play the whole day";
+          $("play").textContent = "Play the demo";
           reel();
         }
 
@@ -451,12 +450,11 @@
         $("again").addEventListener("click", reset);
         $("share").addEventListener("click", () => { $("share").textContent = "Off to TikTok"; });
         $("export").addEventListener("click", () => { $("export").textContent = "9 clips, in order"; });
-        $("play").addEventListener("click", playDay);
-        $("reset").addEventListener("click", reset);
-        $("try").addEventListener("click", () => {
-          $("scr").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
-          if (!playing && current < 0 && next() >= 0) setTimeout(() => nudge(next()), 500);
+        $("play").addEventListener("click", () => {
+          if (!playing && $("scr").getBoundingClientRect().top > innerHeight * 0.5) $("scr").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+          playDay();
         });
+        $("reset").addEventListener("click", reset);
 
         render();
         // First nudge once the phone scrolls into view

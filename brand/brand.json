@@ -318,7 +318,7 @@
   "imagery": {
     "style": "Magazine cut-outs: black and white halftone objects with a thin paper edge, stuck on flat colour. Arts and crafts, a little kitsch, like a collage from an old paper magazine",
     "rules": [
-      "Objects from the creator's day, one per image: the coffee cup, the headphones, the phone on its tripod, the alarm clock, the megaphone",
+      "Objects from the creator's day, one per image: the coffee cup, the podcast mic, the phone on its tripod, the alarm clock, the megaphone",
       "Always black and white halftone with a visible dot screen, never colour photography and never tinted. The colour comes from the panel behind",
       "Every cut-out keeps its thin, slightly uneven paper edge and a transparent background, so it sits on any tint",
       "Put a cut-out on its flavour's tint, never on a pop and never on bare white. It may tilt up to 6 degrees and may overlap the poster title, the way a clipping overlaps type",
@@ -335,7 +335,7 @@
           "use": "Day in the life"
         },
         {
-          "file": "headphones.png",
+          "file": "microphone.png",
           "flavour": "matcha",
           "use": "Voice over"
         },

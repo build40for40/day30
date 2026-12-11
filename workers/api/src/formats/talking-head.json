@@ -1,13 +1,18 @@
 {
   "id": "talking-head",
-  "version": 1,
+  "version": 2,
   "name": "Talking head",
-  "summary": "Just you, the camera and something to say.",
+  "summary": "Hook, the problem, lessons, sign-off.",
   "flavour": "lilac",
   "shots": [
-    {"title": "Hook: one line to camera", "description": "Your punchiest line, straight to camera. Start mid thought.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Shorter", "direction": "Say it again in half the words."}, {"label": "Closer", "direction": "Same line, phone a step closer."}], "setup": ["Phone at eye level, face the window."]},
-    {"title": "The problem, in your own words", "description": "What's wrong, the way you'd tell a mate.", "seconds": 15, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Walking", "direction": "Same bit, walking towards the camera."}]},
-    {"title": "Three points, one breath each", "description": "Your three points, one breath each. Count them on your fingers.", "seconds": 30, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Side", "direction": "Same three points, phone off to one side."}], "setup": ["Know your three points before you hit record.", "Pause between points so the cuts are easy."]},
-    {"title": "Sign-off and what to do next", "description": "Sum it up and say what to do next, on the move.", "seconds": 12, "anchor": "ending", "motion": "moving", "place": "outdoor", "angles": [{"label": "Again", "direction": "Same line, one more time. Pick the best later."}], "setup": ["Elbows in, walk slower than feels normal."], "prep": "Sign-off next. Pop outside for this one."}
+    {"title": "Hook: your claim in one line", "description": "Your punchiest line, straight to camera. Start mid thought.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Shorter", "direction": "Say it again in half the words."}, {"label": "Closer", "direction": "Same line, phone a step closer."}], "setup": ["Phone at eye level, face the window."]},
+    {"title": "The problem, as most people see it", "description": "What everyone assumes, the way you'd tell a mate.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor", "setup": ["One sentence. Pause before the next box."]},
+    {"title": "Why that's wrong", "description": "The twist, in your own words.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Closer", "direction": "Same line, phone a step closer."}]},
+    {"title": "Cutaway: show the problem", "description": "B-roll of the thing you're talking about. A screen, a prop, a place.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor", "setup": ["No talking. Your voice carries over it."]},
+    {"title": "Lesson one", "description": "Your first point, one breath.", "seconds": 6, "anchor": "middle", "motion": "still", "place": "indoor", "setup": ["Know all three lessons before you hit record."]},
+    {"title": "Lesson two", "description": "Your second point, one breath.", "seconds": 6, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Side", "direction": "Same point, phone off to one side."}]},
+    {"title": "Cutaway: the proof", "description": "Show it working. A result, a screenshot, a before and after.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor"},
+    {"title": "Lesson three", "description": "Your last point, the one you most want them to keep.", "seconds": 6, "anchor": "middle", "motion": "still", "place": "indoor"},
+    {"title": "Sign-off: the line to repeat", "description": "Sum it up in a line they'll say to a friend, on the move.", "seconds": 5, "anchor": "ending", "motion": "moving", "place": "outdoor", "angles": [{"label": "Again", "direction": "Same line, one more time. Pick the best later."}], "setup": ["Elbows in, walk slower than feels normal."], "prep": "Sign-off next. Pop outside for this one."}
   ]
 }
