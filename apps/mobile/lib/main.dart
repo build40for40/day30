@@ -12,6 +12,7 @@ import 'config.dart';
 import 'data/creator_database.dart';
 import 'data/formats_repository.dart';
 import 'debug_panel.dart';
+import 'format_scraper.dart';
 import 'template_picker.dart';
 import 'theme.dart';
 
@@ -79,6 +80,7 @@ class _Day30AppState extends State<Day30App> {
             body: Center(child: CircularProgressIndicator()),
           ),
           SignedIn(:final user) => HomeScreen(
+            key: ValueKey(user.id),
             api: widget.api,
             auth: widget.auth,
             user: user,
@@ -177,8 +179,8 @@ class SignInScreen extends StatelessWidget {
   };
 }
 
-/// Home for a signed-in creator: the template picker.
-class HomeScreen extends StatelessWidget {
+/// Home for a signed-in creator. Templates and planning share the session.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.api,
@@ -195,34 +197,65 @@ class HomeScreen extends StatelessWidget {
   final CreatorDatabase database;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _showPlanner = false;
+
+  void _closePlanner() => setState(() => _showPlanner = false);
+
+  @override
   Widget build(BuildContext context) {
-    final db = database.current;
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          DebugButton(clock: clock),
-          IconButton(
-            key: const Key('sign-out'),
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: auth.signOut,
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            TestClockBanner(clock: clock),
-            Expanded(
-              child: db == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : TemplatePicker(
-                      key: ValueKey(user.id),
-                      api: api,
-                      formats: FormatsRepository(db, clock),
-                    ),
+    final db = widget.database.current;
+    final user = widget.user;
+    return PopScope(
+      canPop: !_showPlanner,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _showPlanner) _closePlanner();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _showPlanner ? BackButton(onPressed: _closePlanner) : null,
+          actions: [
+            if (!_showPlanner)
+              TextButton(
+                onPressed: () => setState(() => _showPlanner = true),
+                child: const Text('Format Scraper'),
+              ),
+            DebugButton(clock: widget.clock),
+            IconButton(
+              key: const Key('sign-out'),
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout),
+              onPressed: widget.auth.signOut,
             ),
           ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              TestClockBanner(clock: widget.clock),
+              Expanded(
+                child: IndexedStack(
+                  index: _showPlanner ? 1 : 0,
+                  children: [
+                    if (db == null)
+                      const Center(child: CircularProgressIndicator())
+                    else
+                      TemplatePicker(
+                        api: widget.api,
+                        formats: FormatsRepository(db, widget.clock),
+                      ),
+                    FormatScraper(
+                      api: widget.api,
+                      name: user.firstName ?? user.email ?? 'you',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
