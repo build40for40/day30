@@ -6,7 +6,7 @@ Day 30 of 40 for 40, built live on Twitch on Friday 11 December 2026. It's a gue
 - **Live at:** https://build40for40.com/day30/ (landing page) and https://day30.build40for40.com/api (the app's API, on its own subdomain).
 - **Licence:** MIT (`LICENSE`).
 
-Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
+Shared 40 for 40 context, services and rules live in `../AGENTS.md`. How the app and Worker fit together, and why, is in [`ARCHITECTURE.md`](ARCHITECTURE.md): read it before adding storage, routes or media handling.
 
 ## Layout
 
@@ -81,16 +81,17 @@ From "Day 30 - plan & brief" on Superthread.
 ### Decided
 
 - **Flutter** for the app, compiled to native, using a camera library. Swift was raised and turned down.
-- **Media in Cloudflare object storage** (an R2 bucket named after the app). A video database from another provider is still to be looked into.
+- **Media stays in the camera roll**, labelled from the app. R2 only comes in if clips ever need to leave the phone. This replaces the brief's R2 bucket ([`ARCHITECTURE.md`](ARCHITECTURE.md)).
 - **WorkOS** for sign-in, through the shared AuthKit application.
-- **Supabase (Postgres)** for relational data on the backend.
+- **SQLite on the phone** for relational data, with no remote database. This replaces the brief's Supabase.
 - **AI prompts** generate formats and scripts, and a content library holds the user's uploads.
+- **No editing in the app.** It captures footage and hands the clips to CapCut or another editor.
 
 ### Still open
 
 - Beginners or advanced creators? The team leaned towards saving time for both, though advanced creators with their own system may not need it.
 - One format or three for the MVP.
-- Which video database or API, if any, and the Postgres schema (the backend owner is on it).
+- How to hand clips to CapCut: there's no public import API that we know of.
 - Someone for UX and branding (screens and skinning).
 
 ### Next steps
