@@ -38,9 +38,17 @@ describe("formats", () => {
     expect(format.shots[0].angles?.length).toBeGreaterThan(0);
   });
 
-  it("makes day in the life nine shots and 30 seconds", () => {
-    const format = formats.find((format) => format.id === "day-in-the-life")!;
-    expect(format.shots).toHaveLength(9);
-    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(30);
+  it("dresses each format in its own flavour", () => {
+    expect(new Set(formats.map((format) => format.flavour)).size).toBe(formats.length);
+  });
+
+  it.each([
+    ["day-in-the-life", 9, 30],
+    ["voice-over", 6, 45],
+    ["talking-head", 4, 60],
+  ])("makes %s %i shots and %i seconds", (id, shots, seconds) => {
+    const format = formats.find((format) => format.id === id)!;
+    expect(format.shots).toHaveLength(shots);
+    expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(seconds);
   });
 });
