@@ -9,6 +9,8 @@ import 'package:day30/data/camera_roll.dart';
 import 'package:day30/data/database.dart';
 import 'package:day30/media/clip_sharer.dart';
 import 'package:day30/media/photo_albums.dart';
+import 'package:day30/media/share_video.dart';
+import 'package:day30/media/video_stitcher.dart';
 import 'package:drift/native.dart';
 
 /// An unsigned JWT with just the claims the app reads. Never a real token.
@@ -190,6 +192,58 @@ class FakeClipSharer implements ClipSharer {
     shared.add([for (final file in files) file.uri.pathSegments.last]);
     folders.add(files.first.parent);
     return !dismiss;
+  }
+}
+
+/// Records what it was asked to stitch, and writes an empty file there.
+class FakeVideoStitcher implements VideoStitcher {
+  FakeVideoStitcher({List<String>? log}) : log = log ?? [];
+
+  final List<String> log;
+  List<StitchClip>? clips;
+  bool? withAudio;
+  StitchException? error;
+  List<double> progressSteps = const [];
+
+  @override
+  Future<File> stitch(
+    List<StitchClip> clips,
+    String outputPath, {
+    bool withAudio = true,
+    void Function(double fraction)? onProgress,
+  }) async {
+    log.add('stitch');
+    this.clips = clips;
+    this.withAudio = withAudio;
+    if (error != null) throw error!;
+    progressSteps.forEach(onProgress ?? (_) {});
+    return File(outputPath).writeAsBytes(const []);
+  }
+}
+
+class FakeVideoSaver implements VideoSaver {
+  FakeVideoSaver({List<String>? log}) : log = log ?? [];
+
+  final List<String> log;
+  final saved = <(String path, String title)>[];
+
+  @override
+  Future<void> save(File video, {required String title}) async {
+    log.add('save');
+    saved.add((video.path, title));
+  }
+}
+
+class FakeVideoSharer implements VideoSharer {
+  FakeVideoSharer({List<String>? log}) : log = log ?? [];
+
+  final List<String> log;
+  final shared = <String>[];
+
+  @override
+  Future<void> share(File video) async {
+    log.add('share');
+    shared.add(video.path);
   }
 }
 

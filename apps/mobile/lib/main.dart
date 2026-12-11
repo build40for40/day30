@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:photo_manager/photo_manager.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'api.dart';
 import 'auth/auth_browser.dart';
@@ -23,6 +24,8 @@ import 'debug_panel.dart';
 import 'hand_off.dart';
 import 'media/clip_sharer.dart';
 import 'media/export_clips.dart';
+import 'media/share_video.dart';
+import 'media/video_stitcher.dart';
 import 'phone.dart';
 import 'plan_screen.dart';
 import 'shot_box.dart';
@@ -357,6 +360,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     run: () => _exportClips(projects, open.projectId),
                   ),
                 ],
+                if (open != null && projects != null)
+                  (
+                    label: 'Share video',
+                    run: () => _shareVideo(projects, open.projectId),
+                  ),
               ],
             ),
             IconButton(
@@ -422,4 +430,27 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  /// Share video from the test panel, until the hand off screen has it.
+  Future<void> _shareVideo(ProjectsRepository projects, int projectId) async {
+    Navigator.of(context).pop();
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String message) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    say('Stitching your video...');
+    try {
+      await ShareVideo(
+        projects: projects,
+        cameraRoll: widget.phone.cameraRoll,
+        stitcher: _stitcher,
+        tempDir: getTemporaryDirectory,
+      ).share(await projects.project(projectId));
+      messenger.hideCurrentSnackBar();
+    } on Exception catch (e) {
+      say("Couldn't share it: $e");
+    }
+  }
 }
+
+final _stitcher = MethodChannelVideoStitcher();
