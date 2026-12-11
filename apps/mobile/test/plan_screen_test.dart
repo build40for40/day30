@@ -119,7 +119,7 @@ void main() {
     await tapMic(tester);
   });
 
-  testWidgets('goes back to waiting when the phone stops by itself', (
+  testWidgets('keeps listening when the phone pauses by itself', (
     tester,
   ) async {
     await showPlan(tester);
@@ -129,10 +129,14 @@ void main() {
     await tester.pump();
     speech.pause();
     await tester.pumpAndSettle();
+    speech.say('then the gym');
+    await tester.pump();
 
-    expect(micState(tester), 'Tap to talk');
-    expect(planText(tester), 'Matcha run');
+    expect(micState(tester), 'Listening. Tap to stop');
+    expect(speech.listening, isTrue);
+    expect(planText(tester), 'Matcha run then the gym');
     expect(find.byKey(const Key('plan-message')), findsNothing);
+    await tapMic(tester);
   });
 
   testWidgets('the words can be fixed by typing, which stops the mic', (
