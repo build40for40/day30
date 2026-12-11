@@ -92,8 +92,13 @@ ThemeData shotlistTheme() {
     onTertiaryContainer: Color(0xFF7A5D00),
     error: Color(0xFFA3342B),
   );
-  const button = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+  const button = TextStyle(
+    fontFamily: Brand.fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+  );
   return ThemeData(
+    fontFamily: Brand.fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: Brand.white,
     appBarTheme: const AppBarTheme(

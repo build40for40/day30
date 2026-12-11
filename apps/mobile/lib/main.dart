@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'camera_grid.dart';
 import 'auth/auth_browser.dart';
 import 'auth/auth_controller.dart';
 import 'auth/session_tokens.dart';
@@ -169,7 +170,6 @@ class SignInScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(actions: [DebugButton(clock: clock)]),
       body: SafeArea(
@@ -183,7 +183,10 @@ class SignInScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Shotlist', style: text.headlineMedium),
+                      Text(
+                        'Shotlist',
+                        style: Brand.posterTitle.copyWith(color: Brand.clapper),
+                      ),
                       const SizedBox(height: 8),
                       const Text(
                         'Sign in to see your templates and shot lists.',
@@ -404,6 +407,30 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openCamera(AppDatabase db, int projectId, Template template) {
+    final phone = widget.phone;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => CameraGridScreen(
+          key: ValueKey(projectId),
+          projects: ProjectsRepository(db, widget.clock),
+          media: MediaRepository(db, phone.cameraRoll, widget.clock),
+          projectId: projectId,
+          template: template,
+          camera: phone.camera(),
+          thumbnails: phone.thumbnails,
+          onOpenTakes: (box) => _openBox(db, template, box),
+          onHandOff: () {
+            Navigator.of(context).pop();
+            setState(() => _step = _Step.handOff);
+          },
+          onOpenSettings: phone.recents.openSettings,
+          onBack: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
+
   Future<void> _film(AppDatabase db, Shot shot) {
     final phone = widget.phone;
     return Navigator.of(context).push(
@@ -420,10 +447,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// An empty box or one with a single clip opens the camera. A box with
-  /// several takes opens the picker.
+  /// An empty box opens the camera. A box with any takes opens the picker,
+  /// even one clip or a clip that has left the camera roll, because that is
+  /// where a take is removed and another added.
   void _openBox(AppDatabase db, Template template, ShotBox box) {
-    if (box.takes < 2) {
+    if (!box.filled) {
       _film(db, box.shot);
       return;
     }
@@ -504,10 +532,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+            if (open != null && db != null && _step == _Step.grid)
+              IconButton(
+                key: const Key('open-camera'),
+                tooltip: 'Film with the grid on screen',
+                icon: const Icon(Icons.videocam_rounded),
+                onPressed: () => _openCamera(db, open.projectId, open.template),
+              ),
             IconButton(
               key: const Key('sign-out'),
               tooltip: 'Sign out',
-              icon: const Icon(Icons.logout),
+              icon: const Icon(Icons.logout_rounded),
               onPressed: widget.auth.signOut,
             ),
           ],

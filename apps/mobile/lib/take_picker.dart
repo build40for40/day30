@@ -67,26 +67,25 @@ class _TakePickerScreenState extends State<TakePickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pick a take')),
-      body: SafeArea(
-        child: StreamBuilder(
-          stream: _shot,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final shot = snapshot.data;
-            if (shot == null) {
-              return const Padding(
-                padding: EdgeInsets.all(Brand.margin),
-                child: Text("This shot isn't on the list any more."),
-              );
-            }
-            return _body(context, shot);
-          },
-        ),
-      ),
+    return StreamBuilder(
+      stream: _shot,
+      builder: (context, snapshot) {
+        final waiting = snapshot.connectionState == ConnectionState.waiting;
+        final shot = snapshot.data;
+        return Scaffold(
+          appBar: AppBar(title: Text(pickerTitle(shot?.takes.length ?? 0))),
+          body: SafeArea(
+            child: waiting
+                ? const Center(child: CircularProgressIndicator())
+                : shot == null
+                ? const Padding(
+                    padding: EdgeInsets.all(Brand.margin),
+                    child: Text("This shot isn't on the list any more."),
+                  )
+                : _body(context, shot),
+          ),
+        );
+      },
     );
   }
 
@@ -140,7 +139,7 @@ class _TakePickerScreenState extends State<TakePickerScreen> {
                     ),
                 ],
               ),
-              if (takes.isNotEmpty) ...[
+              if (takes.length > 1) ...[
                 const SizedBox(height: 12),
                 Text(
                   'The takes you pass on stay in your camera roll.',
@@ -165,7 +164,8 @@ class _TakePickerScreenState extends State<TakePickerScreen> {
                 key: const Key('keep-take'),
                 onPressed: _done,
                 child: Text(
-                  chosenIndex < 0
+                  // One clip is no choice, so there's nothing to "keep".
+                  chosenIndex < 0 || takes.length == 1
                       ? 'Back to the grid'
                       : 'Keep take ${chosenIndex + 1}',
                 ),
@@ -327,7 +327,8 @@ class _TakeTileState extends State<TakeTile> {
                 Positioned(
                   left: 8,
                   top: 8,
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 20,
@@ -342,7 +343,7 @@ class _TakeTileState extends State<TakeTile> {
                           color: Brand.white,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -463,6 +464,9 @@ String clipLength(Duration length) {
   final seconds = (length.inMilliseconds / 1000).round();
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
+
+/// The screen's title. One clip is nothing to pick from, so it doesn't ask.
+String pickerTitle(int takes) => takes == 1 ? 'Your take' : 'Pick a take';
 
 /// The line under the direction: how long the shot runs and what to do with
 /// the takes it holds. A shot with one clip needs no pick.
