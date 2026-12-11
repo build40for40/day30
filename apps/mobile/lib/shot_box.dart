@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'data/database.dart';
 import 'data/media_repository.dart';
@@ -13,10 +14,11 @@ import 'theme.dart';
 /// own to fire it by hand.
 typedef StopTimer = Timer Function(Duration after, void Function() stop);
 
-/// One shot, opened from its box in the grid: what to film and for how long,
-/// the camera to film it with, and recent camera roll videos to pick from
-/// instead. Either way the clip becomes a take of the shot and [onFilled] is
-/// called, so the caller can go back to the grid.
+/// One shot, opened from its box in the grid, as a full screen camera: the
+/// live picture edge to edge with what to film and for how long laid over
+/// it, and recent camera roll videos along the bottom to pick from instead.
+/// Either way the clip becomes a take of the shot and [onFilled] is called,
+/// so the caller can go back to the grid.
 class ShotBoxScreen extends StatefulWidget {
   const ShotBoxScreen({
     super.key,
@@ -60,6 +62,14 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   _Roll _roll = _Roll.loading;
   List<RecentVideo> _videos = const [];
 
+  /// Bumped whenever the camera is asked for again, so an answer to an
+  /// older ask is ignored.
+  int _cameraAsk = 0;
+
+  /// Whether the app went into the background, as opposed to a permission
+  /// prompt passing over it.
+  bool _wentAway = false;
+
   bool _filming = false;
 
   /// Starting or saving a take, or putting a clip in the box.
@@ -72,8 +82,12 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onPause: _pause, onResume: _resume);
-    _openCamera();
-    _loadRoll();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // One permission prompt at a time: Android drops a second request made
+    // while the first is still on screen.
+    _openCamera().whenComplete(() {
+      if (mounted) _loadRoll();
+    });
   }
 
   @override
@@ -81,23 +95,29 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
     _lifecycle.dispose();
     _stopTimer?.cancel();
     widget.camera.close();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
-  Future<void> _openCamera() async {
+  Future<void> _openCamera() => _useCamera(widget.camera.open);
+
+  Future<void> _flip() async {
+    if (_busy || _filming || _camera != _Camera.ready) return;
+    setState(() => _problem = null);
+    await _useCamera(widget.camera.flip);
+  }
+
+  Future<void> _useCamera(Future<void> Function() action) async {
+    final ask = ++_cameraAsk;
     setState(() => _camera = _Camera.opening);
     _Camera result;
     try {
-      await widget.camera.open();
-      result = _Camera.ready;
+      await action();
+      result = widget.camera.isOpen ? _Camera.ready : _Camera.opening;
     } on ShotCameraException catch (error) {
       result = error.denied ? _Camera.denied : _Camera.broken;
     }
-    if (!mounted) {
-      // The screen closed while the camera was still opening.
-      await widget.camera.close();
-      return;
-    }
+    if (!mounted || ask != _cameraAsk) return;
     setState(() => _camera = result);
   }
 
@@ -123,6 +143,8 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   /// The camera can't stay on behind another app, so a take in progress is
   /// dropped.
   void _pause() {
+    _wentAway = true;
+    _cameraAsk++;
     _stopTimer?.cancel();
     _stopTimer = null;
     widget.camera.close();
@@ -135,8 +157,13 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   }
 
   /// Back from another app, maybe from Settings with access switched on.
+  /// A permission prompt also resumes the app, while the camera it asked
+  /// for is still opening, so only coming back from the background counts.
   void _resume() {
-    if (_camera != _Camera.ready) _openCamera();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (!_wentAway) return;
+    _wentAway = false;
+    _openCamera();
     if (_roll == _Roll.denied || _roll == _Roll.broken) _loadRoll();
   }
 
@@ -225,157 +252,245 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final shot = widget.shot;
-    final seconds = shot.targetDuration?.inSeconds;
-    final description = shot.description;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Shot ${shot.position + 1}', style: text.titleMedium),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Brand.clapper,
+        body: Stack(
+          fit: StackFit.expand,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Brand.margin,
-                0,
-                Brand.margin,
-                12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    shot.title,
-                    key: const Key('shot-direction'),
-                    style: text.headlineMedium,
-                  ),
-                  if (description != null && description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(description, style: text.bodyMedium),
-                  ],
-                  if (seconds != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Aim for ${_secondsLabel(seconds)}. '
-                      "We'll stop filming for you.",
-                      key: const Key('shot-duration'),
-                      style: text.labelMedium,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(child: _preview(context, seconds)),
-                    if (_camera == _Camera.opening || _camera == _Camera.ready)
-                      Positioned(
-                        bottom: 12,
-                        child: RecordButton(
-                          filming: _filming,
-                          onPressed: _camera != _Camera.ready || _busy
-                              ? null
-                              : _filming
-                              ? _stopFilming
-                              : _startFilming,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 32,
-              child: Center(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _problem ?? _status ?? '',
-                    key: const Key('shot-box-status'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelMedium?.copyWith(
-                      color: _problem != null
-                          ? Flavour.strawberry.ink
-                          : Brand.graphite,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _strip(context),
-            const SizedBox(height: 12),
+            _cameraLayer(),
+            Align(alignment: Alignment.topCenter, child: _top(context)),
+            Align(alignment: Alignment.bottomCenter, child: _bottom(context)),
           ],
         ),
       ),
     );
   }
 
-  Widget _preview(BuildContext context, int? seconds) {
+  Widget _cameraLayer() {
     switch (_camera) {
-      case _Camera.denied:
-        return _Explain(
-          key: const Key('camera-denied'),
-          message:
-              "Shotlist can't use your camera yet. Allow the camera and "
-              'microphone and you can film this shot here.',
-          onRetry: _openCamera,
-          onSettings: widget.recents.openSettings,
-        );
-      case _Camera.broken:
-        return _Explain(
-          key: const Key('camera-broken'),
-          message:
-              "The camera didn't open. You can still pick a clip from "
-              'your camera roll below.',
-          onRetry: _openCamera,
+      case _Camera.ready:
+        return KeyedSubtree(
+          key: const Key('camera-preview'),
+          child: widget.camera.preview(),
         );
       case _Camera.opening:
-      case _Camera.ready:
+        return const Center(
+          child: CircularProgressIndicator(color: Brand.white),
+        );
+      case _Camera.denied:
         return Center(
-          child: AspectRatio(
-            aspectRatio: 9 / 16,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Brand.panelRadius),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ColoredBox(color: Brand.mist),
-                  if (_camera == _Camera.ready)
-                    widget.camera.preview()
-                  else
-                    const Center(
-                      child: CircularProgressIndicator(color: Brand.graphite),
-                    ),
-                  if (seconds != null || _filming)
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: _Pill(
-                          key: const Key('duration-pill'),
-                          label: !_filming
-                              ? '${seconds}s'
-                              : seconds == null
-                              ? 'Filming'
-                              : 'Filming, stops at ${seconds}s',
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+          child: Padding(
+            padding: const EdgeInsets.all(Brand.margin),
+            child: _Explain(
+              key: const Key('camera-denied'),
+              message:
+                  "Shotlist can't use your camera yet. Allow the camera and "
+                  'microphone and you can film this shot here.',
+              onRetry: _openCamera,
+              onSettings: widget.recents.openSettings,
+            ),
+          ),
+        );
+      case _Camera.broken:
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(Brand.margin),
+            child: _Explain(
+              key: const Key('camera-broken'),
+              message:
+                  "The camera didn't open. You can still pick a clip from "
+                  'your camera roll below.',
+              onRetry: _openCamera,
             ),
           ),
         );
     }
+  }
+
+  /// Close, then what to film over a scrim that keeps it readable on any
+  /// footage.
+  Widget _top(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final shot = widget.shot;
+    final seconds = shot.targetDuration?.inSeconds;
+    final description = shot.description;
+    return _Scrim(
+      from: Alignment.topCenter,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, Brand.margin, 32),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                key: const Key('close-shot-box'),
+                tooltip: 'Back to your shots',
+                color: Brand.white,
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.maybePop(context),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Shot ${shot.position + 1}',
+                            style: _onFootage(text.labelMedium, Brand.mist),
+                          ),
+                          if (seconds != null || _filming) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: _Pill(
+                                key: const Key('duration-pill'),
+                                label: !_filming
+                                    ? '${seconds}s'
+                                    : seconds == null
+                                    ? 'Filming'
+                                    : 'Filming, stops at ${seconds}s',
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        shot.title,
+                        key: const Key('shot-direction'),
+                        style: _onFootage(text.headlineMedium, Brand.white),
+                      ),
+                      if (description != null && description.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          description,
+                          style: _onFootage(text.bodyMedium, Brand.white),
+                        ),
+                      ],
+                      if (seconds != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Aim for ${_secondsLabel(seconds)}. '
+                          "We'll stop filming for you.",
+                          key: const Key('shot-duration'),
+                          style: _onFootage(text.labelMedium, Brand.mist),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What's happening, the record button with the flip beside it, and the
+  /// camera roll strip under them.
+  Widget _bottom(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final message = _problem ?? _status;
+    final canFilm = _camera == _Camera.opening || _camera == _Camera.ready;
+    final canFlip = canFilm && widget.camera.canFlip;
+    return _Scrim(
+      from: Alignment.bottomCenter,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 32, bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 32,
+                child: Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: message == null
+                        ? const SizedBox.shrink()
+                        : Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: Brand.margin,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: _problem != null
+                                  ? Flavour.strawberry.tint
+                                  : Brand.clapper,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              message,
+                              key: const Key('shot-box-status'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelMedium?.copyWith(
+                                color: _problem != null
+                                    ? Flavour.strawberry.ink
+                                    : Brand.white,
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (canFilm)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(width: 80),
+                    RecordButton(
+                      filming: _filming,
+                      onPressed: _camera != _Camera.ready || _busy
+                          ? null
+                          : _filming
+                          ? _stopFilming
+                          : _startFilming,
+                    ),
+                    const SizedBox(width: 32),
+                    if (canFlip)
+                      IconButton(
+                        key: const Key('flip-camera'),
+                        tooltip: 'Flip the camera',
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          backgroundColor: Brand.clapper.withValues(alpha: 0.5),
+                          foregroundColor: Brand.white,
+                          disabledBackgroundColor: Brand.clapper.withValues(
+                            alpha: 0.3,
+                          ),
+                          disabledForegroundColor: Brand.silver,
+                        ),
+                        icon: const Icon(Icons.cameraswitch_rounded),
+                        onPressed: _camera != _Camera.ready || _busy || _filming
+                            ? null
+                            : _flip,
+                      )
+                    else
+                      const SizedBox(width: 48),
+                  ],
+                ),
+              const SizedBox(height: 16),
+              _strip(context),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _strip(BuildContext context) {
@@ -384,9 +499,7 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
       case _Roll.loading:
         return const SizedBox(
           height: RecentVideoTile.height,
-          child: Center(
-            child: CircularProgressIndicator(color: Brand.graphite),
-          ),
+          child: Center(child: CircularProgressIndicator(color: Brand.white)),
         );
       case _Roll.denied:
         return Padding(
@@ -420,7 +533,7 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
                   'No videos in your camera roll yet. Film this one and '
                   "it's your first.",
                   textAlign: TextAlign.center,
-                  style: text.labelMedium,
+                  style: _onFootage(text.labelMedium, Brand.mist),
                 ),
               ),
             ),
@@ -446,6 +559,45 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
     }
   }
 }
+
+/// Clapper fading to clear behind [child], starting at [from], so white
+/// type reads on any footage. Taps go through it.
+class _Scrim extends StatelessWidget {
+  const _Scrim({required this.from, required this.child});
+
+  final Alignment from;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: from,
+                  end: -from,
+                  colors: [
+                    Brand.clapper.withValues(alpha: 0.7),
+                    Brand.clapper.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+TextStyle? _onFootage(TextStyle? style, Color color) => style?.copyWith(
+  color: color,
+  shadows: [Shadow(color: Brand.clapper.withValues(alpha: 0.6), blurRadius: 8)],
+);
 
 /// The brand's record button: a Strawberry circle in a White ring, and the
 /// one thing in the app that floats. While filming it shrinks to a square,
@@ -605,8 +757,8 @@ class _Explain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Brand.mist,
         borderRadius: BorderRadius.circular(Brand.panelRadius),

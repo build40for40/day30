@@ -217,6 +217,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('starts over from the grid after asking', (tester) async {
+    store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('test-panel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fill the next box'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('project-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-over')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('camera roll'), findsOneWidget);
+    await tester.tap(find.text('Keep going'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 shots'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('project-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-over')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-start-over')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a template'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('template-day-in-the-life')));
+    await tester.pumpAndSettle();
+    expect(find.text('Build my shots'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 shots'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets(
     'uses a chosen format and shows the hook, script and timed shots',
     (tester) async {

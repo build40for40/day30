@@ -391,6 +391,22 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Asks first, then deletes the open project and goes back to the
+  /// templates, so picking the same one again starts with the plan.
+  Future<void> _startOver(ProjectsRepository projects, int projectId) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => const _StartOverDialog(),
+    );
+    if (sure != true) return;
+    await projects.abandon(projectId);
+    if (!mounted) return;
+    setState(() {
+      _open = null;
+      _step = _Step.grid;
+    });
+  }
+
   Future<void> _film(AppDatabase db, Shot shot) {
     final phone = widget.phone;
     return Navigator.of(context).push(
@@ -484,6 +500,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
               ],
             ),
+            if (open != null && projects != null)
+              PopupMenuButton<void>(
+                key: const Key('project-menu'),
+                tooltip: 'More',
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    key: const Key('start-over'),
+                    onTap: () => _startOver(projects, open.projectId),
+                    child: const Text('Start over'),
+                  ),
+                ],
+              ),
             IconButton(
               key: const Key('sign-out'),
               tooltip: 'Sign out',
@@ -602,3 +630,38 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 final _stitcher = MethodChannelVideoStitcher();
+
+class _StartOverDialog extends StatelessWidget {
+  const _StartOverDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      backgroundColor: Brand.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Brand.panelRadius),
+        side: const BorderSide(color: Brand.hairline),
+      ),
+      title: Text('Start over?', style: text.titleMedium),
+      content: const Text(
+        "This bins the project's shots, takes and plan in Shotlist, "
+        "and you can't undo it. Every video you filmed stays in your "
+        'camera roll.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Keep going'),
+        ),
+        TextButton(
+          key: const Key('confirm-start-over'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Start over'),
+        ),
+      ],
+    );
+  }
+}
