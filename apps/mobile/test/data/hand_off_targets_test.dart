@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:day30/data/hand_off_targets.dart';
-import 'package:day30/media/project_album.dart';
 import 'package:day30/media/video_stitcher.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,7 +9,6 @@ import '../support/fakes.dart';
 
 void main() {
   late FakeCameraRoll roll;
-  late FakePhotoAlbums albums;
   late FakeClipSharer clipSharer;
   late FakeVideoStitcher stitcher;
   late FakeVideoSharer videoSharer;
@@ -21,7 +18,6 @@ void main() {
 
   setUp(() async {
     roll = FakeCameraRoll();
-    albums = FakePhotoAlbums();
     clipSharer = FakeClipSharer();
     stitcher = FakeVideoStitcher();
     videoSharer = FakeVideoSharer();
@@ -29,7 +25,6 @@ void main() {
     phone = PhoneHandOffTargets(
       cameraRoll: roll,
       clipSharer: clipSharer,
-      album: ProjectAlbum(albums: albums, platform: TargetPlatform.iOS),
       stitcher: stitcher,
       videoSaver: FakeVideoSaver(),
       videoSharer: videoSharer,
@@ -48,17 +43,10 @@ void main() {
 
   tearDown(() => sandbox.delete(recursive: true));
 
-  test('can share a video', () {
-    expect(phone.canShareVideo, isTrue);
-  });
-
-  test('exports the clips into an album named after the project', () async {
-    final result = await phone.exportClips(clips, title: 'Day in the life');
+  test('exports the clips straight to the share sheet in grid order', () async {
+    final result = await phone.exportClips(clips);
 
     expect(result.sent, isTrue);
-    expect(albums.albums, {
-      'Shotlist: Day in the life': ['hook', 'coffee'],
-    });
     expect(clipSharer.shared.single, ['hook.mov', 'coffee.mov']);
   });
 
@@ -67,7 +55,7 @@ void main() {
     videoSharer.dismiss = true;
 
     for (final result in [
-      await phone.exportClips(clips, title: 'Day in the life'),
+      await phone.exportClips(clips),
       await phone.shareVideo(clips, title: 'Day in the life'),
     ]) {
       expect(result.sent, isFalse);
@@ -79,7 +67,7 @@ void main() {
     roll.videos.remove('coffee');
     roll.files.remove('coffee');
 
-    final exported = await phone.exportClips(clips, title: 'Day in the life');
+    final exported = await phone.exportClips(clips);
     final shared = await phone.shareVideo(clips, title: 'Day in the life');
 
     expect(exported.missing, ['coffee']);
@@ -92,10 +80,7 @@ void main() {
     roll.files['coffee'] = File(p.join(sandbox.path, 'nowhere', 'coffee.MOV'));
     stitcher.error = const StitchException('encoder gave up');
 
-    await expectLater(
-      phone.exportClips(clips, title: 'Day in the life'),
-      throwsA(isA<HandOffFailed>()),
-    );
+    await expectLater(phone.exportClips(clips), throwsA(isA<HandOffFailed>()));
     await expectLater(
       phone.shareVideo(clips, title: 'Day in the life'),
       throwsA(isA<HandOffFailed>()),

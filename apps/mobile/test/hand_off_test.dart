@@ -152,20 +152,21 @@ void main() {
     expect(shown(tester, 'running-time'), '1m 04s');
   });
 
-  testWidgets('offers Share video as the primary and Export clips beside it', (
+  testWidgets('offers exactly one Share video and one Export clips button', (
     tester,
   ) async {
     await filmAll();
 
     await showHandOff(tester);
 
-    expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.byType(OutlinedButton), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      findsNWidgets(2),
+    );
     expect(find.widgetWithText(FilledButton, 'Share video'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Export clips'), findsOneWidget);
     expect(enabled(tester, 'share-video'), isTrue);
     expect(enabled(tester, 'export-clips'), isTrue);
-    expect(find.byKey(const Key('share-video-soon')), findsNothing);
     for (final key in ['share-video', 'export-clips']) {
       expect(tester.getSize(find.byKey(Key(key))).height, 48);
     }
@@ -173,35 +174,6 @@ void main() {
     for (final app in ['Instagram', 'TikTok', 'CapCut']) {
       expect(find.text(app), findsNothing);
     }
-  });
-
-  testWidgets('says Share video is coming soon where it is not built', (
-    tester,
-  ) async {
-    await filmAll();
-    targets.canShareVideo = false;
-
-    await showHandOff(tester);
-
-    expect(
-      shown(tester, 'share-video-soon'),
-      'Share video is coming soon. For now, export your clips and join '
-      'them in your editor.',
-    );
-    expect(enabled(tester, 'share-video'), isFalse);
-    expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Export clips'), findsOneWidget);
-    expect(enabled(tester, 'export-clips'), isTrue);
-
-    await tester.tap(find.byKey(const Key('share-video')), warnIfMissed: false);
-    await settle(tester);
-    expect(targets.videos, isEmpty);
-    expect(find.byKey(const Key('joining')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('export-clips')));
-    await settle(tester);
-    expect(targets.exported.single.clips, clips);
-    expect(await status(tester), ProjectStatus.handedOff);
   });
 
   testWidgets('exports the clips numbered in shot order and marks the '
@@ -212,9 +184,7 @@ void main() {
     await tester.tap(find.byKey(const Key('export-clips')));
     await settle(tester);
 
-    expect(targets.exported, hasLength(1));
-    expect(targets.exported.single.title, 'Day in the life, 11 Dec');
-    expect(targets.exported.single.clips, clips);
+    expect(targets.exported.single, clips);
     expect(targets.videos, isEmpty);
     expect(
       shown(tester, 'hand-off-done'),

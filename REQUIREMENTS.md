@@ -39,7 +39,7 @@ flowchart LR
 5. **Fill a box.** Tapping a box opens it to film the shot, or to pick a clip from the camera roll, which scrolls along the bottom.
 6. **Watch progress.** A summary bar at the top of the grid shows how many shots are done and updates as each box is filled.
 7. **Pick a take.** A box can hold several takes. The creator chooses the one to keep.
-8. **Hand off.** Two ways out, both in grid order. Share video joins the chosen takes into one video for TikTok, Instagram or YouTube. Export clips puts them in a Photos album on iPhone, then sends them as separate files to Photos, Files, Dropbox, CapCut or any app that takes several videos.
+8. **Hand off.** Two ways out, both in grid order. Share video joins the chosen takes into one video for TikTok, Instagram or YouTube. Export clips sends them as separate files to Photos, Files, Dropbox, CapCut or any app that takes several videos.
 
 ## Screens
 
@@ -54,7 +54,7 @@ Unbranded wireframes: layout and content only. Build them with the components an
 | Shot grid | 3, 4, 6 | [3-shot-grid.png](docs/wireframes/3-shot-grid.png) | Summary bar (shots done, seconds filmed of the total), the grid, and the hand-off button. An empty box is dashed; a filled one is solid. Each box shows its number, direction, duration and clip count. |
 | Shot box | 4, 5 | [4-5-shot-box.png](docs/wireframes/4-5-shot-box.png) | The shot's direction and duration, the camera preview, the record button, and a strip of recent camera roll videos along the bottom. |
 | Pick a take | 7 | [7-pick-a-take.png](docs/wireframes/7-pick-a-take.png) | The box's takes as 9:16 thumbnails, three across, with the chosen one marked. This is the brand's take grid. |
-| Hand off | 8 | [8-hand-off.png](docs/wireframes/8-hand-off.png) | The chosen takes listed in order with durations, then two buttons: Share video (primary) and Export clips. The wireframe still shows the old labels. |
+| Hand off | 8 | [8-hand-off.png](docs/wireframes/8-hand-off.png) | The chosen takes listed in order with durations, then exactly two buttons: Share video (primary) and Export clips. The wireframe still shows the old labels. |
 
 ## Requirements
 
@@ -70,7 +70,7 @@ Must means today's build fails without it. Should means build it once the musts 
 | 6 | Fill a box from the camera roll | Must | A strip of recent videos scrolls along the bottom of the box, and tapping one fills it |
 | 7 | Summary bar of shots done | Must | The bar reads the right count after every fill and every removal |
 | 8 | A box holds several takes, one chosen | Must | A second take can be added, and exactly one is marked as chosen. A box with one clip needs no pick |
-| 9 | Export clips | Must | With every box filled, Export clips puts the chosen takes in a Photos album named after the project on iOS ("Shotlist: Day in the life, 11 Dec", in grid order, reused when exporting again), then opens the share sheet with every chosen take as its own file, named in grid order (`01 Hook, today's promise.mov`), and saving them to Files or Dropbox keeps that order |
+| 9 | Export clips | Must | With every box filled, Export clips opens the share sheet with every chosen take as its own file, named in grid order (`01 Hook, today's promise.mov`), and saving them to Files or Dropbox keeps that order |
 | 10 | Grid and progress survive closing the app | Must | Reopening shows the same grid with the same boxes filled |
 | 11 | Recording stops at the shot's duration | Should | A 2 second shot can't run to 10 |
 | 12 | Share video | Should | Share video joins the chosen takes in grid order, each cut to its shot's duration and cropped to 9:16, saves the video to the camera roll and opens the share sheet with it |
@@ -97,7 +97,7 @@ Requirements 18 to 20 were added by Samira on 11 December, after the first two s
 
 Requirements 21 to 26 are director's coverage, added on 11 December: see "Coverage" under the templates. Each has a card under "Director's coverage: options for every shot" on the `day30` board.
 
-Hand off changed on 11 December, after Samira's requirements went in. It now has two buttons, Share video and Export clips, and Export clips starts with a Photos album on iOS only, since an album there holds references but on Android means copying every take (see "Handing off" in `ARCHITECTURE.md`). Requirement 9 comes before 12 because it's the smaller build: Share video needs a platform channel on each side.
+Hand off changed on 11 December, after Samira's requirements went in. It now has exactly two buttons, Share video and Export clips, and makes no Photos album: Export clips goes straight to the share sheet on both platforms (see "Handing off" in `ARCHITECTURE.md`). Requirement 9 comes before 12 because it's the smaller build: Share video needs a platform channel on each side.
 
 ## The templates
 
@@ -214,7 +214,7 @@ Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list 
 - [ ] Are reminders in for today? This file keeps them as a should, after the eight steps work.
 - [ ] One template or three today? This file says build day in the life end to end, then add the other two as data.
 - [ ] Is the grid always nine boxes, or one box per shot? This file says one per shot, three across.
-- [ ] Does CapCut show up in the share sheet for several videos? On iOS it matters less, since the project's album is in CapCut's picker. On Android, if it doesn't, creators pick the clips from the camera roll inside CapCut. To check on a phone.
+- [ ] Does CapCut show up in the share sheet for several videos? If it doesn't, creators pick the clips from the camera roll inside CapCut. To check on a phone.
 - [ ] Is the name Shotlist settled?
 - [ ] Is saying your plan a must for today, and can it be typed as well as spoken?
 - [ ] On the camera view, are the boxes a 3 by 3 over the picture or a strip above the record button?

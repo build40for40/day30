@@ -5,7 +5,6 @@ import 'package:path_provider/path_provider.dart';
 
 import '../media/clip_sharer.dart';
 import '../media/export_clips.dart';
-import '../media/project_album.dart';
 import '../media/share_video.dart';
 import '../media/video_stitcher.dart';
 import 'camera_roll.dart';
@@ -87,17 +86,6 @@ class HandOffFailed implements Exception {
   String toString() => 'HandOffFailed: $reason';
 }
 
-/// Share video was asked for where joining takes isn't built yet. The
-/// screen checks [HandOffTargets.canShareVideo] first, so seeing this means
-/// something called [HandOffTargets.shareVideo] without looking.
-class ShareVideoNotBuilt implements Exception {
-  const ShareVideoNotBuilt();
-
-  @override
-  String toString() =>
-      "ShareVideoNotBuilt: joining takes on the phone isn't built yet";
-}
-
 /// The two ways out of the app for a finished project. Both end in the
 /// system share sheet, where the creator picks the app: Shotlist never
 /// posts anything itself. See "Handing off" in ARCHITECTURE.md.
@@ -106,24 +94,14 @@ class ShareVideoNotBuilt implements Exception {
 /// when the camera roll has lost a clip the result names it and nothing is
 /// sent. They throw [HandOffFailed] when the phone refuses.
 abstract interface class HandOffTargets {
-  /// Whether [shareVideo] can do its job here. Where it can't, the screen
-  /// says so instead of offering the button.
-  bool get canShareVideo;
-
-  /// Export clips: on iOS a Photos album named after [title] first, then
-  /// every clip as its own file, named [HandOffClip.name] plus the
-  /// original's extension, sent through the share sheet together.
-  Future<HandOffResult> exportClips(
-    List<HandOffClip> clips, {
-    required String title,
-  });
+  /// Export clips: every clip as its own file, named [HandOffClip.name] plus
+  /// the original's extension, sent through the share sheet together.
+  Future<HandOffResult> exportClips(List<HandOffClip> clips);
 
   /// Share video: the clips joined into one 9:16 MP4 called [title], each
   /// cut to its [HandOffClip.length], saved to the camera roll and sent
   /// through the share sheet. [onProgress] hears how far the joining has
   /// got, from 0 to 1.
-  ///
-  /// Throws [ShareVideoNotBuilt] when [canShareVideo] is false.
   Future<HandOffResult> shareVideo(
     List<HandOffClip> clips, {
     required String title,
@@ -131,8 +109,8 @@ abstract interface class HandOffTargets {
   });
 }
 
-/// The real thing: [ExportClips] and [ShareVideo] over the camera roll,
-/// Photos and the share sheet.
+/// The real thing: [ExportClips] and [ShareVideo] over the camera roll and
+/// the share sheet.
 ///
 /// None of this can be proven without a phone. See "To check on a real
 /// phone" in ARCHITECTURE.md.
@@ -140,7 +118,6 @@ class PhoneHandOffTargets implements HandOffTargets {
   const PhoneHandOffTargets({
     this._cameraRoll = const PhotoManagerCameraRoll(),
     this._clipSharer = const SharePlusClipSharer(),
-    this._album = const ProjectAlbum(),
     this._stitcher,
     this._videoSaver = const PhotoManagerVideoSaver(),
     this._videoSharer = const SharePlusVideoSharer(),
@@ -149,7 +126,6 @@ class PhoneHandOffTargets implements HandOffTargets {
 
   final CameraRoll _cameraRoll;
   final ClipSharer _clipSharer;
-  final ProjectAlbum _album;
   final VideoStitcher? _stitcher;
   final VideoSaver _videoSaver;
   final VideoSharer _videoSharer;
@@ -160,21 +136,14 @@ class PhoneHandOffTargets implements HandOffTargets {
   static const _downloading = 0.3;
 
   @override
-  bool get canShareVideo => true;
-
-  @override
-  Future<HandOffResult> exportClips(
-    List<HandOffClip> clips, {
-    required String title,
-  }) async {
+  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
     final exporter = ExportClips(
       cameraRoll: _cameraRoll,
       sharer: _clipSharer,
-      album: _album,
       tempRoot: _tempRoot,
     );
     try {
-      final result = await exporter.run(title, clips);
+      final result = await exporter.run(clips);
       return result.sent
           ? const HandOffResult.sent()
           : const HandOffResult.dismissed();
@@ -227,11 +196,8 @@ final _sharedStitcher = MethodChannelVideoStitcher();
 
 /// Remembers what it was asked to do, standing in for the phone in tests.
 class FakeHandOffTargets implements HandOffTargets {
-  @override
-  bool canShareVideo = true;
-
-  /// Every Export clips, as its title and the clips in the order given.
-  final exported = <({String title, List<HandOffClip> clips})>[];
+  /// Every Export clips, as the clips in the order given.
+  final exported = <List<HandOffClip>>[];
 
   /// Every Share video, as its title and the clips in the order given.
   final videos = <({String title, List<HandOffClip> clips})>[];
@@ -262,13 +228,10 @@ class FakeHandOffTargets implements HandOffTargets {
   }
 
   @override
-  Future<HandOffResult> exportClips(
-    List<HandOffClip> clips, {
-    required String title,
-  }) async {
+  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
     if (_refusal(clips) case final refusal?) return refusal;
     if (dismiss) return const HandOffResult.dismissed();
-    exported.add((title: title, clips: List.of(clips)));
+    exported.add(List.of(clips));
     return const HandOffResult.sent();
   }
 
@@ -278,7 +241,6 @@ class FakeHandOffTargets implements HandOffTargets {
     required String title,
     void Function(double progress)? onProgress,
   }) async {
-    if (!canShareVideo) throw const ShareVideoNotBuilt();
     if (_refusal(clips) case final refusal?) return refusal;
     for (final step in progress) {
       onProgress?.call(step);
