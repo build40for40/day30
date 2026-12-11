@@ -23,7 +23,6 @@ import 'debug_panel.dart';
 import 'hand_off.dart';
 import 'media/clip_sharer.dart';
 import 'media/export_clips.dart';
-import 'media/photo_albums.dart';
 import 'phone.dart';
 import 'plan_screen.dart';
 import 'shot_box.dart';
@@ -298,7 +297,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final exporter = ExportClips(
       projects: projects,
       cameraRoll: widget.phone.cameraRoll,
-      albums: const PhotoManagerAlbums(),
       sharer: const SharePlusClipSharer(),
     );
     final message = await exporter

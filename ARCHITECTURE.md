@@ -131,7 +131,7 @@ We're skipping:
 
 ### Export clips: an album on iOS, then the share sheet
 
-Export clips gets the chosen takes out as separate clips, in grid order. It's `ExportClips` in `lib/media/`, with the album and the share sheet behind small interfaces (`PhotoAlbums`, `ClipSharer`) so tests use fakes.
+Export clips gets the chosen takes out as separate clips, in grid order. It's `ExportClips` in `lib/media/`. The album step is `ProjectAlbum` on its own, so any hand off flow can call it, and Photos and the share sheet sit behind small interfaces (`PhotoAlbums`, `ClipSharer`) so tests use fakes.
 
 **First, on iOS only, a Photos album.** The chosen takes go in an album named after the project, like "Shotlist: Day in the life, 11 Dec", in grid order. A Photos album holds references, not copies, so it costs no storage, and it shows up in every app's picker, CapCut's and Instagram's included. It's made with photo_manager's Darwin editor (`createAlbum`, then `copyAssetToPath`, which on iOS adds the existing video to the album rather than copying it), so there's no platform channel of our own.
 

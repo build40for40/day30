@@ -5,6 +5,7 @@ import 'package:day30/data/database.dart';
 import 'package:day30/data/media_repository.dart';
 import 'package:day30/data/projects_repository.dart';
 import 'package:day30/media/export_clips.dart';
+import 'package:day30/media/project_album.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -40,9 +41,8 @@ void main() {
   ExportClips exporter(TargetPlatform platform) => ExportClips(
     projects: projects,
     cameraRoll: roll,
-    albums: albums,
     sharer: sharer,
-    platform: platform,
+    album: ProjectAlbum(albums: albums, platform: platform),
     tempRoot: () async => Directory(p.join(sandbox.path, 'tmp')),
   );
 
@@ -122,46 +122,6 @@ void main() {
       expect(sharer.shared, hasLength(1));
     },
   );
-
-  test('skips the album on Android', () async {
-    final id = await filledProject(['Hook', 'Coffee']);
-
-    final result = await exporter(TargetPlatform.android).run(id);
-
-    expect(result.album, AlbumOutcome.skipped);
-    expect(albums.albums, isEmpty);
-    expect(sharer.shared.single, hasLength(2));
-  });
-
-  test(
-    'reuses the album on re-export and swaps in newly chosen takes',
-    () async {
-      final id = await filledProject(['Hook', 'Coffee', 'Commute']);
-      final ios = exporter(TargetPlatform.iOS);
-      await ios.run(id);
-
-      expect((await ios.run(id)).album, AlbumOutcome.unchanged);
-
-      final [_, coffee, _] = await projects.shots(id);
-      await projects.chooseTake(await take(coffee.id, 'video-4'));
-
-      expect((await ios.run(id)).album, AlbumOutcome.updated);
-      expect(albums.albums, {
-        'Shotlist: Day in the life, 11 Dec': ['video-1', 'video-4', 'video-3'],
-      });
-    },
-  );
-
-  test('still shares when limited access keeps the album out', () async {
-    final id = await filledProject(['Hook', 'Coffee']);
-    albums.editable = false;
-
-    final result = await exporter(TargetPlatform.iOS).run(id);
-
-    expect(result.album, AlbumOutcome.refused);
-    expect(albums.albums, isEmpty);
-    expect(sharer.shared.single, hasLength(2));
-  });
 
   test('still shares when Photos fails to make the album', () async {
     final id = await filledProject(['Hook', 'Coffee']);

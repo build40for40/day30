@@ -8,25 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../data/camera_roll.dart';
 import '../data/projects_repository.dart';
 import 'clip_sharer.dart';
-import 'photo_albums.dart';
-
-enum AlbumOutcome {
-  /// A new album holds the chosen takes.
-  created,
-
-  /// The album already existed and its takes were swapped for the chosen
-  /// ones, in grid order.
-  updated,
-
-  /// The album already held exactly the chosen takes.
-  unchanged,
-
-  /// Android, where an album would mean copying every take into a folder.
-  skipped,
-
-  /// Photos wouldn't make or change the album, as under limited access.
-  refused,
-}
+import 'project_album.dart';
 
 class ExportResult {
   const ExportResult({required this.clips, required this.album});
@@ -52,17 +34,15 @@ class ExportClips {
   ExportClips({
     required this._projects,
     required this._cameraRoll,
-    required this._albums,
     required this._sharer,
-    TargetPlatform? platform,
+    this._album = const ProjectAlbum(),
     this._tempRoot = getTemporaryDirectory,
-  }) : _platform = platform ?? defaultTargetPlatform;
+  });
 
   final ProjectsRepository _projects;
   final CameraRoll _cameraRoll;
-  final PhotoAlbums _albums;
   final ClipSharer _sharer;
-  final TargetPlatform _platform;
+  final ProjectAlbum _album;
   final Future<Directory> Function() _tempRoot;
 
   /// [onProgress] hears how far copying the takes out has got, from 0 to 1.
@@ -81,7 +61,7 @@ class ExportClips {
     ];
     if (missing.isNotEmpty) throw MissingClips(missing);
 
-    final album = await _fillAlbum('Shotlist: ${project.title}', [
+    final album = await _album.fill(project.title, [
       for (final take in chosen) take.asset.platformId,
     ]);
 
@@ -111,29 +91,6 @@ class ExportClips {
       return ExportResult(clips: files.length, album: album);
     } finally {
       await folder.delete(recursive: true);
-    }
-  }
-
-  Future<AlbumOutcome> _fillAlbum(String name, List<String> videoIds) async {
-    if (_platform != TargetPlatform.iOS) return AlbumOutcome.skipped;
-    final wanted = videoIds.toSet().toList();
-    try {
-      if (!await _albums.canEdit()) return AlbumOutcome.refused;
-      final existing = await _albums.find(name);
-      if (existing == null) {
-        await _albums.add(await _albums.create(name), wanted);
-        return AlbumOutcome.created;
-      }
-      final current = await _albums.contents(existing);
-      if (setEquals(current.toSet(), wanted.toSet())) {
-        return AlbumOutcome.unchanged;
-      }
-      // Emptied and refilled, since adding only appends and grid order matters.
-      await _albums.remove(existing, current);
-      await _albums.add(existing, wanted);
-      return AlbumOutcome.updated;
-    } catch (_) {
-      return AlbumOutcome.refused;
     }
   }
 }
