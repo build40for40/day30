@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:day30/data/hand_off_targets.dart';
 import 'package:day30/media/video_stitcher.dart';
@@ -15,8 +16,10 @@ void main() {
   late Directory sandbox;
   late PhoneHandOffTargets phone;
   late List<HandOffClip> clips;
+  var photos = true;
 
   setUp(() async {
+    photos = true;
     roll = FakeCameraRoll();
     clipSharer = FakeClipSharer();
     stitcher = FakeVideoStitcher();
@@ -29,6 +32,7 @@ void main() {
       videoSaver: FakeVideoSaver(),
       videoSharer: videoSharer,
       tempRoot: () async => sandbox,
+      photoAccess: () async => photos,
     );
     clips = [];
     for (final id in ['hook', 'coffee']) {
@@ -48,6 +52,33 @@ void main() {
 
     expect(result.sent, isTrue);
     expect(clipSharer.shared.single, ['hook.mov', 'coffee.mov']);
+  });
+
+  test('asks for the camera roll first and sends nothing without it', () async {
+    photos = false;
+
+    for (final send in [
+      () => phone.exportClips(clips),
+      () => phone.shareVideo(clips, title: 'Day in the life'),
+    ]) {
+      await expectLater(send(), throwsA(isA<HandOffFailed>()));
+    }
+    expect(clipSharer.shared, isEmpty);
+    expect(videoSharer.shared, isEmpty);
+  });
+
+  test('both point the share sheet where they were told to', () async {
+    const origin = Rect.fromLTWH(20, 700, 350, 48);
+
+    await phone.exportClips(clips, shareOrigin: origin);
+    await phone.shareVideo(
+      clips,
+      title: 'Day in the life',
+      shareOrigin: origin,
+    );
+
+    expect(clipSharer.origins, [origin]);
+    expect(videoSharer.origins, [origin]);
   });
 
   test('a closed share sheet comes back as dismissed from both', () async {

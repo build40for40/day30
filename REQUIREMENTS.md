@@ -89,6 +89,7 @@ Must means today's build fails without it. Should means build it once the musts 
 | 25 | Takes labelled by angle | Later | On Pick a take, a take filmed from an angle chip shows that angle's label, and the label survives closing the app |
 | 26 | A Spare shots box for B-roll | Later | The grid ends with a Spare shots box of generic B-roll that never counts towards the summary bar or blocks hand off, and Export clips sends its clips after the main ones |
 | 27 | Import a photo or video from the phone | Must | A labelled + tile sits after the last item in the shot box’s gallery and is available when the gallery is empty. It opens the phone’s photo and video picker. The selected item fills the current shot or adds a take and stays available after reopening the app. A photo plays as a still for the shot’s target duration in Share video. Cancelling leaves the shot unchanged, and a failed import shows an error so the creator can retry. |
+| 28 | Focus, zoom and exposure in the shot box | Should | Tapping the live preview focuses on that point and shows a focus indicator. The creator can lock focus, see when it is locked, and unlock it to restore autofocus. Zoom and exposure compensation controls show the current values and stay within the active camera’s supported ranges. Unsupported controls are unavailable, and recording and gallery import still work if a control fails. |
 
 Requirements 18 to 20 were added by Samira on 11 December, after the first two slices were built.
 

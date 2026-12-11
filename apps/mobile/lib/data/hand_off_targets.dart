@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui';
 
+import 'package:characters/characters.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:photo_manager/photo_manager.dart';
 
 import '../media/clip_sharer.dart';
 import '../media/export_clips.dart';
@@ -53,7 +56,9 @@ String clipName(int number, String title, {int of = 0}) {
       .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  if (words.length > 60) words = words.substring(0, 60).trim();
+  if (words.characters.length > 60) {
+    words = words.characters.take(60).toString().trim();
+  }
   words = words.replaceAll(RegExp(r'^\.+|[. ]+$'), '');
   final place = '$number'.padLeft(width, '0');
   return words.isEmpty ? place : '$place $words';
@@ -96,16 +101,22 @@ class HandOffFailed implements Exception {
 abstract interface class HandOffTargets {
   /// Export clips: every clip as its own file, named [HandOffClip.name] plus
   /// the original's extension, sent through the share sheet together.
-  Future<HandOffResult> exportClips(List<HandOffClip> clips);
+  /// [shareOrigin] is where the share sheet points from on an iPad.
+  Future<HandOffResult> exportClips(
+    List<HandOffClip> clips, {
+    Rect? shareOrigin,
+  });
 
   /// Share video: the clips joined into one 9:16 MP4 called [title], each
   /// cut to its [HandOffClip.length], saved to the camera roll and sent
   /// through the share sheet. [onProgress] hears how far the joining has
-  /// got, from 0 to 1.
+  /// got, from 0 to 1. [shareOrigin] is where the share sheet points from on
+  /// an iPad.
   Future<HandOffResult> shareVideo(
     List<HandOffClip> clips, {
     required String title,
     void Function(double progress)? onProgress,
+    Rect? shareOrigin,
   });
 }
 
@@ -122,6 +133,7 @@ class PhoneHandOffTargets implements HandOffTargets {
     this._videoSaver = const PhotoManagerVideoSaver(),
     this._videoSharer = const SharePlusVideoSharer(),
     this._tempRoot = getTemporaryDirectory,
+    this._photoAccess = askForPhotoAccess,
   });
 
   final CameraRoll _cameraRoll;
@@ -130,20 +142,31 @@ class PhoneHandOffTargets implements HandOffTargets {
   final VideoSaver _videoSaver;
   final VideoSharer _videoSharer;
   final Future<Directory> Function() _tempRoot;
+  final Future<bool> Function() _photoAccess;
 
   /// How much of Share video's bar getting the takes out of the camera roll
   /// fills. Joining them fills the rest.
   static const _downloading = 0.3;
 
+  Future<void> _needPhotos() async {
+    if (!await _photoAccess()) {
+      throw const HandOffFailed("Shotlist can't see the camera roll");
+    }
+  }
+
   @override
-  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
+  Future<HandOffResult> exportClips(
+    List<HandOffClip> clips, {
+    Rect? shareOrigin,
+  }) async {
+    await _needPhotos();
     final exporter = ExportClips(
       cameraRoll: _cameraRoll,
       sharer: _clipSharer,
       tempRoot: _tempRoot,
     );
     try {
-      final result = await exporter.run(clips);
+      final result = await exporter.run(clips, shareOrigin: shareOrigin);
       return result.sent
           ? const HandOffResult.sent()
           : const HandOffResult.dismissed();
@@ -159,7 +182,9 @@ class PhoneHandOffTargets implements HandOffTargets {
     List<HandOffClip> clips, {
     required String title,
     void Function(double progress)? onProgress,
+    Rect? shareOrigin,
   }) async {
+    await _needPhotos();
     final sharer = ShareVideo(
       cameraRoll: _cameraRoll,
       stitcher: _stitcher ?? MethodChannelVideoStitcher.shared,
@@ -171,6 +196,7 @@ class PhoneHandOffTargets implements HandOffTargets {
       final result = await sharer.share(
         title,
         clips,
+        shareOrigin: shareOrigin,
         onProgress: onProgress == null
             ? null
             : (stage, fraction) => onProgress(switch (stage) {
@@ -190,6 +216,11 @@ class PhoneHandOffTargets implements HandOffTargets {
     }
   }
 }
+
+/// Asks for the camera roll and says whether the app may read it. iOS
+/// limited access counts.
+Future<bool> askForPhotoAccess() async =>
+    (await PhotoManager.requestPermissionExtend()).hasAccess;
 
 /// Remembers what it was asked to do, standing in for the phone in tests.
 class FakeHandOffTargets implements HandOffTargets {
@@ -215,6 +246,9 @@ class FakeHandOffTargets implements HandOffTargets {
   /// reported, until this completes.
   Completer<void>? joining;
 
+  /// The share origin each call was given, in order.
+  final origins = <Rect?>[];
+
   HandOffResult? _refusal(List<HandOffClip> clips) {
     if (failure case final failure?) throw failure;
     final missing = [
@@ -225,7 +259,11 @@ class FakeHandOffTargets implements HandOffTargets {
   }
 
   @override
-  Future<HandOffResult> exportClips(List<HandOffClip> clips) async {
+  Future<HandOffResult> exportClips(
+    List<HandOffClip> clips, {
+    Rect? shareOrigin,
+  }) async {
+    origins.add(shareOrigin);
     if (_refusal(clips) case final refusal?) return refusal;
     if (dismiss) return const HandOffResult.dismissed();
     exported.add(List.of(clips));
@@ -237,7 +275,9 @@ class FakeHandOffTargets implements HandOffTargets {
     List<HandOffClip> clips, {
     required String title,
     void Function(double progress)? onProgress,
+    Rect? shareOrigin,
   }) async {
+    origins.add(shareOrigin);
     if (_refusal(clips) case final refusal?) return refusal;
     for (final step in progress) {
       onProgress?.call(step);

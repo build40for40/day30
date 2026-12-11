@@ -177,6 +177,7 @@ We're skipping:
 - What iOS limited access lets us see, including takes the app saved itself.
 - Which apps take several videos from the share sheet, CapCut above all (on Android, `adb shell pm query-activities -a android.intent.action.SEND_MULTIPLE -t video/mp4` lists who does).
 - Whether TikTok shows up in the iOS share sheet for one video, and where Instagram and YouTube send it (Reels, Shorts or a chooser).
+- On an iPad, both share sheets open, pointing at the button that was tapped.
 - How long stitching nine takes takes on an older phone, and how big the result is.
 - Downloading an iCloud-only original before a handoff.
 - Reminders still fire after the phone restarts and when the app has been closed.

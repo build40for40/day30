@@ -53,69 +53,93 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String planText(WidgetTester tester) => tester
-      .widget<TextField>(find.byKey(const Key('plan-text')))
-      .controller!
-      .text;
+  final transcript = find.byKey(const Key('plan-transcript'));
+  final transcriptText = find.byKey(const Key('plan-transcript-text'));
+  final typedPlan = find.byKey(const Key('plan-text'));
 
-  String micState(WidgetTester tester) =>
-      tester.widget<Text>(find.byKey(const Key('mic-state'))).data!;
+  String shown(WidgetTester tester) =>
+      tester.widget<Text>(transcriptText).data!;
+
+  bool canBuild(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.byKey(const Key('plan-done'))).enabled;
 
   Future<void> tapMic(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('mic')));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the picked template and a mic waiting', (tester) async {
+  Future<void> say(WidgetTester tester, String words) async {
+    speech.say(words);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the picked template and a mic, with nothing else said', (
+    tester,
+  ) async {
     await showPlan(tester);
 
     expect(find.text('DAY IN THE LIFE'), findsOneWidget);
     expect(find.text('3 shots, about 11 seconds'), findsOneWidget);
-    expect(micState(tester), 'Tap to talk');
     expect(find.byKey(const Key('mic-idle')), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.bySemanticsLabel('Start talking'), findsOneWidget);
+    expect(transcript, findsNothing);
+    expect(typedPlan, findsNothing);
     expect(find.text('Build my shots'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
     expect(speech.prepares, 0, reason: 'no permission prompt before a tap');
   });
 
-  testWidgets('words appear while listening, and stop on a tap', (
-    tester,
-  ) async {
+  testWidgets('the transcript waits for the first words', (tester) async {
     await showPlan(tester);
 
     await tapMic(tester);
-    expect(micState(tester), 'Listening. Tap to stop');
     expect(find.byKey(const Key('mic-listening')), findsOneWidget);
+    expect(find.bySemanticsLabel('Stop listening'), findsOneWidget);
+    expect(transcript, findsNothing);
 
-    speech.say('Matcha run');
-    await tester.pump();
-    expect(planText(tester), 'Matcha run');
+    await say(tester, 'Matcha run');
+    expect(shown(tester), 'Matcha run');
+    await tapMic(tester);
+  });
 
-    speech.say('Matcha run then the gym');
-    await tester.pump();
-    expect(planText(tester), 'Matcha run then the gym');
+  testWidgets('a long ramble keeps the newest words in view', (tester) async {
+    await showPlan(tester);
+    await tapMic(tester);
+
+    final ramble = List.filled(30, 'matcha run then the gym').join(' ');
+    await say(tester, ramble);
+
+    final box = tester.getRect(transcript);
+    expect(shown(tester), ramble, reason: 'the whole plan is kept');
+    expect(box.height, lessThanOrEqualTo(3 * 24 + 0.5));
+    expect(tester.getRect(transcriptText).bottom, closeTo(box.bottom, 0.5));
+    await tapMic(tester);
+  });
+
+  testWidgets('the transcript stays after the mic stops', (tester) async {
+    await showPlan(tester);
+    await tapMic(tester);
+    await say(tester, 'Matcha run then the gym');
 
     await tapMic(tester);
+
     expect(speech.stops, 1);
     expect(speech.listening, isFalse);
-    expect(micState(tester), 'Tap to talk');
-    expect(planText(tester), 'Matcha run then the gym');
+    expect(find.byKey(const Key('mic-idle')), findsOneWidget);
+    expect(shown(tester), 'Matcha run then the gym');
   });
 
   testWidgets('talking again adds to what is already there', (tester) async {
     await showPlan(tester);
 
     await tapMic(tester);
-    speech.say('Matcha run');
-    await tester.pump();
+    await say(tester, 'Matcha run');
     await tapMic(tester);
 
     await tapMic(tester);
-    speech.say('then the gym');
-    await tester.pump();
+    await say(tester, 'then the gym');
 
-    expect(planText(tester), 'Matcha run then the gym');
+    expect(shown(tester), 'Matcha run then the gym');
     await tapMic(tester);
   });
 
@@ -125,60 +149,28 @@ void main() {
     await showPlan(tester);
 
     await tapMic(tester);
-    speech.say('Matcha run');
-    await tester.pump();
+    await say(tester, 'Matcha run');
     speech.pause();
     await tester.pumpAndSettle();
-    speech.say('then the gym');
-    await tester.pump();
+    await say(tester, 'then the gym');
 
-    expect(micState(tester), 'Listening. Tap to stop');
+    expect(find.byKey(const Key('mic-listening')), findsOneWidget);
     expect(speech.listening, isTrue);
-    expect(planText(tester), 'Matcha run then the gym');
+    expect(shown(tester), 'Matcha run then the gym');
     expect(find.byKey(const Key('plan-message')), findsNothing);
     await tapMic(tester);
   });
 
-  testWidgets('the words can be fixed by typing, which stops the mic', (
+  testWidgets('build my shots waits for words, then hands them back once', (
     tester,
   ) async {
     await showPlan(tester);
+    expect(canBuild(tester), isFalse);
 
     await tapMic(tester);
-    speech.say('Macha run');
-    await tester.pump();
-    await tester.enterText(find.byKey(const Key('plan-text')), 'Matcha run');
-    await tester.pumpAndSettle();
-
-    expect(speech.listening, isFalse);
-    expect(micState(tester), 'Tap to talk');
-    expect(planText(tester), 'Matcha run');
-
-    await tester.tap(find.byKey(const Key('plan-done')));
-    await tester.pumpAndSettle();
-    expect(done, ['Matcha run']);
-  });
-
-  testWidgets('skip hands back nothing, even with words written', (
-    tester,
-  ) async {
-    await showPlan(tester);
-    await tester.enterText(find.byKey(const Key('plan-text')), 'Matcha run');
-
-    await tester.tap(find.byKey(const Key('plan-skip')));
-    await tester.pumpAndSettle();
-
-    expect(done, [null]);
-  });
-
-  testWidgets('done hands back the text, trimmed, and only once', (
-    tester,
-  ) async {
-    await showPlan(tester);
-    await tester.enterText(
-      find.byKey(const Key('plan-text')),
-      '  Beach day, golden hour at the pier  ',
-    );
+    await say(tester, '  Beach day, golden hour at the pier  ');
+    await tapMic(tester);
+    expect(canBuild(tester), isTrue);
 
     await tester.tap(find.byKey(const Key('plan-done')));
     await tester.tap(find.byKey(const Key('plan-done')));
@@ -187,10 +179,12 @@ void main() {
     expect(done, ['Beach day, golden hour at the pier']);
   });
 
-  testWidgets('done with nothing written counts as a skip', (tester) async {
+  testWidgets('skip hands back nothing, even with words said', (tester) async {
     await showPlan(tester);
+    await tapMic(tester);
+    await say(tester, 'Matcha run');
 
-    await tester.tap(find.byKey(const Key('plan-done')));
+    await tester.tap(find.byKey(const Key('plan-skip')));
     await tester.pumpAndSettle();
 
     expect(done, [null]);
@@ -199,8 +193,7 @@ void main() {
   testWidgets('done while still listening stops the mic first', (tester) async {
     await showPlan(tester);
     await tapMic(tester);
-    speech.say('Matcha run');
-    await tester.pump();
+    await say(tester, 'Matcha run');
 
     await tester.tap(find.byKey(const Key('plan-done')));
     await tester.pumpAndSettle();
@@ -212,7 +205,8 @@ void main() {
   testWidgets('opens with a plan already kept', (tester) async {
     await showPlan(tester, initialPlan: 'Matcha run');
 
-    expect(planText(tester), 'Matcha run');
+    expect(shown(tester), 'Matcha run');
+    expect(canBuild(tester), isTrue);
   });
 
   testWidgets('shows what we remember as chips', (tester) async {
@@ -235,7 +229,7 @@ void main() {
     expect(find.byKey(const Key('plan-memories')), findsNothing);
   });
 
-  testWidgets('mic permission denied says so and leaves typing working', (
+  testWidgets('mic denied says so and gives a field to type in', (
     tester,
   ) async {
     speech.readiness = SpeechReadiness.denied;
@@ -245,16 +239,17 @@ void main() {
 
     expect(find.byKey(const Key('plan-message')), findsOneWidget);
     expect(find.textContaining("can't use the mic"), findsOneWidget);
-    expect(micState(tester), 'Tap to talk');
+    expect(find.byKey(const Key('mic-idle')), findsOneWidget);
     expect(speech.listening, isFalse);
 
-    await tester.enterText(find.byKey(const Key('plan-text')), 'Matcha run');
+    await tester.enterText(typedPlan, 'Matcha run');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('plan-done')));
     await tester.pumpAndSettle();
     expect(done, ['Matcha run']);
   });
 
-  testWidgets('no speech recognition says so and leaves typing working', (
+  testWidgets('no speech recognition says so and gives a field too', (
     tester,
   ) async {
     speech.readiness = SpeechReadiness.unavailable;
@@ -263,10 +258,8 @@ void main() {
     await tapMic(tester);
 
     expect(find.textContaining("can't turn speech into words"), findsOneWidget);
+    expect(typedPlan, findsOneWidget);
     expect(speech.listening, isFalse);
-
-    await tester.enterText(find.byKey(const Key('plan-text')), 'Matcha run');
-    expect(planText(tester), 'Matcha run');
   });
 
   testWidgets('speech failing midway keeps the words and says so', (
@@ -274,15 +267,15 @@ void main() {
   ) async {
     await showPlan(tester);
     await tapMic(tester);
-    speech.say('Matcha run');
-    await tester.pump();
+    await say(tester, 'Matcha run');
 
     speech.fail();
     await tester.pumpAndSettle();
 
     expect(find.textContaining("Didn't catch that"), findsOneWidget);
-    expect(micState(tester), 'Tap to talk');
-    expect(planText(tester), 'Matcha run');
+    expect(find.byKey(const Key('mic-idle')), findsOneWidget);
+    expect(shown(tester), 'Matcha run');
+    expect(typedPlan, findsNothing);
   });
 
   testWidgets('the plan handed back is kept with the project', (tester) async {
@@ -291,8 +284,7 @@ void main() {
     final plans = ProjectPlans(db);
     await showPlan(tester);
     await tapMic(tester);
-    speech.say('Matcha run then the gym');
-    await tester.pump();
+    await say(tester, 'Matcha run then the gym');
 
     await tester.tap(find.byKey(const Key('plan-done')));
     await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
@@ -19,6 +20,13 @@ class ShotCameraException implements Exception {
   String toString() => 'ShotCameraException: $message';
 }
 
+typedef CameraRange = ({double min, double max});
+typedef CameraControls = ({
+  bool focus,
+  CameraRange? zoom,
+  CameraRange? exposure,
+});
+
 /// The phone's camera, filming vertical 9:16 video into the camera roll. It
 /// knows nothing about shots or screens, so any screen can hold one: call
 /// [open], show [preview], then [start] and [stop], and [close] when done.
@@ -35,7 +43,16 @@ abstract interface class ShotCamera {
   /// The live picture. It fills whatever box it's given, cropping rather
   /// than stretching: the file is always 9:16, so a taller box shows less
   /// at the sides than gets filmed. Only build it while [isOpen].
-  Widget preview();
+  Widget preview({ValueChanged<Offset>? onFocus, Offset? focusPoint});
+
+  /// Controls for the currently open lens. A missing range can't be adjusted.
+  Future<CameraControls> controls();
+
+  /// Focus coordinates in the actual preview, from zero to one on each axis.
+  Future<void> focusAt(Offset point);
+  Future<void> setFocusLocked(bool locked);
+  Future<void> setZoom(double zoom);
+  Future<double> setExposure(double offset);
 
   /// Whether the phone has a camera on each side, known once it's open.
   bool get canFlip;
@@ -160,7 +177,7 @@ class PluginShotCamera implements ShotCamera {
   }
 
   @override
-  Widget preview() {
+  Widget preview({ValueChanged<Offset>? onFocus, Offset? focusPoint}) {
     final controller = _controller;
     if (controller == null) return const SizedBox.expand();
     return ValueListenableBuilder<CameraValue>(
@@ -178,13 +195,64 @@ class PluginShotCamera implements ShotCamera {
             child: SizedBox(
               width: size.height,
               height: size.width,
-              child: CameraPreview(controller),
+              child: _FocusPreview(
+                onFocus: onFocus,
+                point: focusPoint,
+                child: CameraPreview(controller),
+              ),
             ),
           ),
         );
       },
     );
   }
+
+  @override
+  Future<CameraControls> controls() async {
+    final controller = _controller;
+    if (controller == null) return (focus: false, zoom: null, exposure: null);
+    final ranges = await Future.wait([
+      _range(controller.getMinZoomLevel, controller.getMaxZoomLevel),
+      _range(controller.getMinExposureOffset, controller.getMaxExposureOffset),
+    ]);
+    return (
+      focus: controller.value.focusPointSupported,
+      zoom: ranges[0],
+      exposure: ranges[1],
+    );
+  }
+
+  Future<CameraRange?> _range(
+    Future<double> Function() minimum,
+    Future<double> Function() maximum,
+  ) async {
+    try {
+      final min = await minimum();
+      final max = await maximum();
+      return min.isFinite && max.isFinite && min < max
+          ? (min: min, max: max)
+          : null;
+    } on Exception {
+      return null;
+    }
+  }
+
+  CameraController get _active =>
+      _controller ?? (throw const ShotCameraException("The camera isn't open"));
+
+  @override
+  Future<void> focusAt(Offset point) => _active.setFocusPoint(point);
+
+  @override
+  Future<void> setFocusLocked(bool locked) =>
+      _active.setFocusMode(locked ? FocusMode.locked : FocusMode.auto);
+
+  @override
+  Future<void> setZoom(double zoom) => _active.setZoomLevel(zoom);
+
+  @override
+  Future<double> setExposure(double offset) =>
+      _active.setExposureOffset(offset);
 
   @override
   Future<void> flip() async {
@@ -259,6 +327,52 @@ class PluginShotCamera implements ShotCamera {
   }
 }
 
+/// This lives inside the fitted sensor rectangle so taps and indicators follow
+/// the preview transform, including the portion cropped off the screen.
+class _FocusPreview extends StatelessWidget {
+  const _FocusPreview({required this.child, this.onFocus, this.point});
+
+  final Widget child;
+  final ValueChanged<Offset>? onFocus;
+  final Offset? point;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: onFocus == null
+          ? null
+          : (tap) => onFocus!(
+              Offset(
+                (tap.localPosition.dx / bounds.maxWidth).clamp(0.0, 1.0),
+                (tap.localPosition.dy / bounds.maxHeight).clamp(0.0, 1.0),
+              ),
+            ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          child,
+          if (point case final point?)
+            Positioned(
+              left: point.dx * bounds.maxWidth,
+              top: point.dy * bounds.maxHeight,
+              child: const FractionalTranslation(
+                translation: Offset(-0.5, -0.5),
+                child: IgnorePointer(
+                  child: Icon(
+                    Icons.center_focus_strong,
+                    key: Key('focus-point'),
+                    color: Color(0xffffffff),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// A camera that films nothing, for tests. Each take it "saves" gets the
 /// next id from [takeIds], or `fake-take-N` once they run out.
 class FakeShotCamera implements ShotCamera {
@@ -304,10 +418,49 @@ class FakeShotCamera implements ShotCamera {
   }
 
   @override
-  Widget preview() => KeyedSubtree(
-    key: Key(front ? 'fake-camera-preview-front' : 'fake-camera-preview'),
-    child: const SizedBox.expand(),
-  );
+  Widget preview({ValueChanged<Offset>? onFocus, Offset? focusPoint}) =>
+      KeyedSubtree(
+        key: Key(front ? 'fake-camera-preview-front' : 'fake-camera-preview'),
+        child: _FocusPreview(
+          onFocus: onFocus,
+          point: focusPoint,
+          child: const SizedBox.expand(),
+        ),
+      );
+
+  CameraControls supported = (focus: false, zoom: null, exposure: null);
+  ShotCameraException? controlError;
+  Offset? focusPoint;
+  bool focusLocked = false;
+  double zoom = 1;
+  double exposure = 0;
+
+  @override
+  Future<CameraControls> controls() async => supported;
+
+  @override
+  Future<void> focusAt(Offset point) async {
+    if (controlError case final error?) throw error;
+    focusPoint = point;
+  }
+
+  @override
+  Future<void> setFocusLocked(bool locked) async {
+    if (controlError case final error?) throw error;
+    focusLocked = locked;
+  }
+
+  @override
+  Future<void> setZoom(double value) async {
+    if (controlError case final error?) throw error;
+    zoom = value;
+  }
+
+  @override
+  Future<double> setExposure(double value) async {
+    if (controlError case final error?) throw error;
+    return exposure = value;
+  }
 
   @override
   Future<void> flip() async {

@@ -272,6 +272,23 @@ void main() {
     expect(await status(tester), ProjectStatus.planning);
   });
 
+  testWidgets('points the share sheet at the button that was tapped', (
+    tester,
+  ) async {
+    await filmAll();
+    await showHandOff(tester);
+
+    for (final button in ['export-clips', 'share-video']) {
+      await tester.tap(find.byKey(Key(button)));
+      await settle(tester);
+    }
+
+    expect(targets.origins, [
+      tester.getRect(find.byKey(const Key('export-clips'))),
+      tester.getRect(find.byKey(const Key('share-video'))),
+    ]);
+  });
+
   testWidgets('a handed off project can still be sent again', (tester) async {
     await filmAll();
     await handOffs.markHandedOff(projectId);
@@ -370,6 +387,7 @@ void main() {
     expect(clipName(6, '...'), '06');
     expect(clipName(4, 'Wait for it...'), '04 Wait for it');
     expect(clipName(5, 'a' * 80), '05 ${'a' * 60}');
+    expect(clipName(8, '${'a' * 59}👋🏽 hi'), '08 ${'a' * 59}👋🏽');
     final names = [for (var n = 1; n <= 11; n++) clipName(n, 'Shot', of: 11)];
     expect([...names]..sort(), names);
   });
