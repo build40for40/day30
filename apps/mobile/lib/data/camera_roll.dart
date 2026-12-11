@@ -48,13 +48,10 @@ abstract interface class CameraRoll {
   /// time with about the same length. The caller checks the whole fingerprint.
   Future<List<CameraRollVideo>> candidates(Fingerprint fingerprint);
 
-  /// The video's original file, downloaded from iCloud first when the phone
-  /// only keeps a preview. [onProgress] hears how far that download is, from
-  /// 0 to 1. Null when the video is gone or won't download.
-  Future<File?> originalFile(
-    String id, {
-    void Function(double progress)? onProgress,
-  });
+  /// The video's original file, downloaded first when only iCloud has it.
+  /// [onDownload] gets fractions from 0 to 1 while it downloads. Null when the
+  /// video is gone or can't be loaded.
+  Future<File?> file(String id, {void Function(double fraction)? onDownload});
 }
 
 class PhotoManagerCameraRoll implements CameraRoll {
@@ -99,18 +96,16 @@ class PhotoManagerCameraRoll implements CameraRoll {
   }
 
   @override
-  Future<File?> originalFile(
+  Future<File?> file(
     String id, {
-    void Function(double progress)? onProgress,
+    void Function(double fraction)? onDownload,
   }) async {
     final asset = await AssetEntity.fromId(id);
     if (asset == null) return null;
-    final handler = onProgress != null && Platform.isIOS
+    final handler = onDownload != null && Platform.isIOS
         ? PMProgressHandler()
         : null;
-    final progress = handler?.stream.listen(
-      (state) => onProgress!(state.progress),
-    );
+    final progress = handler?.stream.listen((s) => onDownload!(s.progress));
     try {
       return await asset.loadFile(isOrigin: true, progressHandler: handler);
     } finally {

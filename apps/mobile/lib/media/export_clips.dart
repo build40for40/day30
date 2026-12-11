@@ -91,9 +91,9 @@ class ExportClips {
     try {
       final files = <File>[];
       for (final (index, take) in chosen.indexed) {
-        final original = await _cameraRoll.originalFile(
+        final original = await _cameraRoll.file(
           take.asset.platformId,
-          onProgress: onProgress == null
+          onDownload: onProgress == null
               ? null
               : (progress) => onProgress((index + progress) / chosen.length),
         );

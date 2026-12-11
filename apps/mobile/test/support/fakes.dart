@@ -113,9 +113,6 @@ CameraRollVideo fakeVideo(
 class FakeCameraRoll implements CameraRoll {
   final videos = <String, CameraRollVideo>{};
 
-  /// Original files by video id, for [originalFile].
-  final files = <String, File>{};
-
   void add(CameraRollVideo video) => videos[video.id] = video;
 
   @override
@@ -127,13 +124,20 @@ class FakeCameraRoll implements CameraRoll {
       if (video.fingerprint.takenAt == fingerprint.takenAt) video,
   ];
 
+  /// What [file] hands back for each id. Ids not here have no file.
+  final files = <String, File>{};
+
+  /// Fractions [file] reports as if downloading from iCloud.
+  List<double> downloadSteps = const [];
+
   @override
-  Future<File?> originalFile(
+  Future<File?> file(
     String id, {
-    void Function(double progress)? onProgress,
+    void Function(double fraction)? onDownload,
   }) async {
-    onProgress?.call(0.5);
-    return files[id];
+    final file = files[id];
+    if (file != null) downloadSteps.forEach(onDownload ?? (_) {});
+    return file;
   }
 }
 

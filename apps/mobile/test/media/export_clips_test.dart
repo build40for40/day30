@@ -79,6 +79,7 @@ void main() {
       ]);
       final [hook, coffee, commute] = await projects.shots(id);
       await projects.reorderShots(id, [hook.id, commute.id, coffee.id]);
+      roll.downloadSteps = const [0.5];
       final progress = <double>[];
 
       final result = await exporter(TargetPlatform.android)
@@ -90,8 +91,7 @@ void main() {
         '03 Coffee.mov',
       ]);
       expect(result.clips, 3);
-      expect(progress.last, 1);
-      expect(progress, orderedEquals([...progress]..sort()));
+      expect(progress, [0.5 / 3, 1 / 3, 1.5 / 3, 2 / 3, 2.5 / 3, 1]);
     },
   );
 
