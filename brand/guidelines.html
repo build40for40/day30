@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shotlist brand guidelines</title>
-<meta name="claude:search" content="Brand guidelines for Shotlist, a phone app that turns a short video format into a shot list and nudges creators to film each shot. Laid out like a design file: frames on a grey canvas for the idea, principles, colour, contrast, type, components, imagery and voice. White base with matcha, tangerine, lilac, lemon and strawberry accents.">
+<meta name="claude:search" content="Brand guidelines for Shotlist, a phone app that turns a short video format into a shot list and nudges creators to film each shot. Laid out like a design file: frames on a grey canvas for the idea, principles, colour, contrast, type, components, halftone cut-out imagery and voice. White base with matcha, tangerine, lilac, lemon and strawberry accents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@800&display=swap">
 <style>
 /* VOICE everyday, a working brand file the team builds from
    IDEA a Figma page: named frames on a grey canvas, all in one view
-   PICTURE the frames themselves: cover poster, swatches, phone screens
+   PICTURE halftone magazine cut-outs on tints, plus swatches and phone screens
    COLOUR white frames, canvas grey, five food flavours as the only colour
    TYPE Inter Tight 800 caps for posters + Inter
    LAYOUT 12 column board of frames, wrapping to one column on a phone */
@@ -42,7 +42,17 @@ p{margin:0 0 10px}
 .cover .wm{font:800 clamp(56px,8vw,112px)/.9 var(--poster);letter-spacing:-.035em;margin:0}
 .cover .tag{color:var(--graphite);font-size:17px;margin:14px 0 0}
 .cover .meta{color:var(--graphite);font-size:13px;margin-top:28px;display:flex;flex-wrap:wrap;gap:6px 18px}
-.cover svg{width:100%;height:100%;min-height:240px}
+.collage{position:relative;min-height:300px}
+.collage figure{position:absolute;margin:0;border-radius:20px}
+.collage img,.cut{position:absolute;object-fit:contain;filter:drop-shadow(0 1px 0 rgb(17 17 17/.12))}
+.collage .c1{left:0;top:6%;width:44%;height:88%;background:var(--tangerine-tint)}
+.collage .c1 img{left:4%;top:8%;width:92%;height:96%;transform:rotate(-5deg)}
+.collage .c2{left:48%;top:6%;width:52%;height:41%;background:var(--matcha-tint)}
+.collage .c2 img{left:16%;top:-14%;width:70%;height:124%;transform:rotate(4deg)}
+.collage .c3{left:48%;top:51%;width:24%;height:43%;background:var(--lilac-tint)}
+.collage .c3 img{left:6%;top:-6%;width:88%;height:112%;transform:rotate(-3deg)}
+.collage .c4{left:76%;top:51%;width:24%;height:43%;border-radius:50%;background:var(--lemon-tint)}
+.collage .c4 img{left:8%;top:4%;width:84%;height:92%;transform:rotate(6deg)}
 .tx{display:flex;flex-direction:column;justify-content:flex-end}
 /* lists */
 ol.pr{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:p}
@@ -117,7 +127,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tc b{display:block;font:500 calc(var(--u)*17)/1.3 var(--sans)}
 .tc p{margin:calc(var(--u)*4) 0 0;font:400 calc(var(--u)*16)/1.4 var(--sans);color:var(--graphite);padding-right:calc(var(--u)*36)}
 .tc .tag{display:inline-flex;align-items:center;height:calc(var(--u)*32);padding:0 calc(var(--u)*12);border-radius:999px;margin-top:calc(var(--u)*12);background:var(--ft);color:var(--fi);font:500 calc(var(--u)*13) var(--sans)}
-.tc i{position:absolute;right:calc(var(--u)*16);top:calc(var(--u)*16);width:calc(var(--u)*28);height:calc(var(--u)*28);border-radius:50%;background:var(--fp)}
+.tc i{position:absolute;right:calc(var(--u)*16);top:calc(var(--u)*16);width:calc(var(--u)*56);height:calc(var(--u)*64);border-radius:calc(var(--u)*12);background:var(--ft)}
+.tc i img{position:absolute;left:8%;top:-10%;width:84%;height:120%;object-fit:contain;transform:rotate(-5deg)}
+.tc p{padding-right:calc(var(--u)*64)}
 /* shot grid + box */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*8);margin:calc(var(--u)*12) calc(var(--u)*16) 0}
 .bx{position:relative;aspect-ratio:4/5;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10);display:flex;flex-direction:column;font:500 calc(var(--u)*13)/1.25 var(--sans);background:var(--white);border:calc(var(--u)*1.5) dashed var(--graphite)}
@@ -126,8 +138,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bx .ft{margin-top:auto;display:flex;justify-content:space-between;color:var(--graphite);font-variant-numeric:tabular-nums}
 .bx.next{border:calc(var(--u)*2) solid var(--fi)}
 .bx.next .tg{position:absolute;right:calc(var(--u)*8);top:calc(var(--u)*8);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);border-radius:999px;background:var(--ft);color:var(--fi);font:600 calc(var(--u)*11)/calc(var(--u)*20) var(--sans)}
-.bx.done{border:0;background:var(--ft);color:var(--fi)}
-.bx.done .ft{color:var(--fi)}
+.bx.done{border:0;background:var(--ft);color:var(--fi);padding:calc(var(--u)*4)}
+.bx.done .thumb{flex:1 1 auto;min-height:0;border-radius:calc(var(--u)*9);background-size:cover;background-position:center}
+.bx.done .no{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);min-width:calc(var(--u)*20);height:calc(var(--u)*20);padding:0 calc(var(--u)*6);border-radius:999px;background:var(--white);color:var(--clapper);font-size:calc(var(--u)*11);line-height:calc(var(--u)*20);text-align:center}
+.bx.done .dir{display:none}
+.bx.done .ft{color:var(--fi);margin-top:0;padding:calc(var(--u)*6) calc(var(--u)*6) calc(var(--u)*2)}
+.bx.done .tick{right:calc(var(--u)*10);top:calc(var(--u)*10);box-shadow:0 0 0 calc(var(--u)*2) var(--white)}
 .bx.hook{--ft:var(--strawberry-tint);--fi:var(--strawberry-ink);background:var(--ft);color:var(--fi);border-color:var(--fi)}
 .bx.hook .ft{color:var(--fi)}
 .bx.miss{border:0;background:var(--lemon-tint);color:var(--lemon-ink)}
@@ -158,9 +174,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ho li{display:flex;gap:calc(var(--u)*10);align-items:center;height:calc(var(--u)*37);border-bottom:calc(var(--u)*1) solid var(--hairline);font:500 calc(var(--u)*15) var(--sans)}
 .ho li span:first-child{width:calc(var(--u)*16);color:var(--graphite);font:500 calc(var(--u)*13) var(--sans);font-variant-numeric:tabular-nums}
 .ho li span:last-child{margin-left:auto;color:var(--graphite);font:500 calc(var(--u)*13) var(--sans);font-variant-numeric:tabular-nums}
-/* footage stand-ins: muted, never brand colours */
-.f1{background:linear-gradient(160deg,#cdbca6,#8e7a64)}.f2{background:linear-gradient(200deg,#b9c3c9,#6f7f8a)}.f3{background:linear-gradient(170deg,#d8c7b5,#a08268)}
-.f4{background:linear-gradient(150deg,#a9b59c,#5f6e57)}.f5{background:linear-gradient(190deg,#d6d0c8,#8f877d)}.f6{background:linear-gradient(165deg,#c4b2c0,#7d6a7a)}
 /* shot box states frame */
 .states{--u:1.3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px}
 .states figure{margin:0}
@@ -177,16 +190,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cl b{display:block}
 .cl span{color:var(--graphite)}
 /* imagery */
-.im{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.im figure{margin:0;border-radius:16px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative}
-.im figcaption{position:absolute;left:10px;bottom:8px;font:500 12px var(--sans)}
-.im svg{width:58%;height:58%}
+.im{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.im figure{margin:0;border-radius:16px;aspect-ratio:3/4;position:relative;overflow:hidden}
+.im figcaption{position:absolute;left:8px;right:8px;bottom:6px;font:500 12px/1.3 var(--sans)}
+.im img{position:absolute;left:10%;top:6%;width:80%;height:74%;object-fit:contain}
+.im figure:nth-child(odd) img{transform:rotate(-4deg)}.im figure:nth-child(even) img{transform:rotate(4deg)}
+@media(max-width:600px){.im{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* voice */
 .q{display:grid;gap:8px;margin-top:14px}
 .q div{padding:12px 14px;border-radius:12px;font:500 15px/1.35 var(--sans)}
 ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 @media(max-width:1100px){.f,.f.w6,.f.w8{grid-column:span 6}.flav{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:820px){.f,.f.w6,.f.w8,.f.w12{grid-column:span 12}.cover{grid-template-columns:minmax(0,1fr);padding:28px}.cover svg{min-height:180px;order:-1}.cl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.f,.f.w6,.f.w8,.f.w12{grid-column:span 12}.cover{grid-template-columns:minmax(0,1fr);padding:28px}.collage{order:-1;min-height:240px}.cl{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.board{gap:28px 16px}.fr{padding:20px}.flav{grid-template-columns:repeat(2,minmax(0,1fr))}.ts div{grid-template-columns:minmax(0,1fr)}.strength{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -201,13 +216,7 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <p class="tag">An assistant director in your pocket. Let's make creating fun again.</p>
 <div class="meta"><span>Direction: Matcha Run</span><span>Version 0.1 · 11 December 2026</span><span>Working name</span></div>
 </div>
-<svg viewBox="0 0 480 280" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-<rect x="0" y="20" width="208" height="240" rx="20" fill="var(--tangerine)"/>
-<rect x="224" y="20" width="256" height="112" rx="20" fill="var(--matcha)"/>
-<rect x="224" y="148" width="104" height="112" rx="20" fill="var(--lilac)"/>
-<circle cx="404" cy="204" r="56" fill="var(--lemon)"/>
-<g id="dots"></g>
-</svg>
+<div class="collage" aria-hidden="true"><figure class="c1"><img src="imagery/coffee-cup.png" alt=""></figure><figure class="c2"><img src="imagery/headphones.png" alt=""></figure><figure class="c3"><img src="imagery/phone-tripod.png" alt=""></figure><figure class="c4"><img src="imagery/alarm-clock.png" alt=""></figure></div>
 </div>
 </section>
 
@@ -242,7 +251,7 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <ul class="never">
 <li><b>An editor</b><span>No timelines, no dark mode, no pro controls. That's CapCut's job.</span></li>
 <li><b>Busy</b><span>More than one decision per screen is cognitive load, and we exist to remove it.</span></li>
-<li><b>Hand drawn</b><span>No marker, scribbles or doodles. Graphic design, not a sketchbook.</span></li>
+<li><b>Hand drawn</b><span>No marker, scribbles or doodles. Paper cut-outs, not a sketchbook.</span></li>
 <li><b>A colour flood</b><span>One poster panel per screen. Never two flavours in one panel.</span></li>
 </ul>
 </div>
@@ -298,32 +307,32 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <p class="lead">The flow from REQUIREMENTS.md, drawn at real phone scale. The frame never changes, only the flavour: day in the life wears tangerine all the way through.</p>
 <div class="phones">
 <div class="ph"><p class="pn">1. Sign in</p><div class="scr" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><div class="sb"><span>08:02</span><span><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div>
-<div class="grow" style="display:flex;align-items:center;justify-content:center;padding:0 calc(var(--u)*32)"><svg viewBox="0 0 480 280" style="width:100%" aria-hidden="true"><rect x="0" y="20" width="208" height="240" rx="20" fill="var(--tangerine)"/><rect x="224" y="20" width="256" height="112" rx="20" fill="var(--matcha)"/><rect x="224" y="148" width="104" height="112" rx="20" fill="var(--lilac)"/><circle cx="404" cy="204" r="56" fill="var(--lemon)"/><circle cx="52" cy="76" r="16" fill="var(--strawberry)"/><circle cx="104" cy="76" r="16" fill="var(--white)"/><circle cx="156" cy="76" r="14" fill="none" stroke="var(--white)" stroke-width="4"/></svg></div>
+<div class="grow" style="position:relative;margin:calc(var(--u)*12) calc(var(--u)*16) calc(var(--u)*20);border-radius:calc(var(--u)*20);background:var(--tangerine-tint)"><img class="cut" src="imagery/coffee-cup.png" alt="" style="left:14%;top:4%;width:72%;height:92%;transform:rotate(-6deg)"></div>
 <div class="pad"><p style="margin:0;font:800 calc(var(--u)*48)/.95 var(--poster);letter-spacing:-.035em">Shotlist</p><p class="bd" style="margin-top:calc(var(--u)*10)">Sign in to see your templates and shot lists.</p></div>
 <div style="height:calc(var(--u)*28)"></div><div class="bt">Sign in</div><p class="mt" style="text-align:center;color:var(--graphite);margin:calc(var(--u)*10) 0 calc(var(--u)*4)">Opens in your browser</p><div class="home"></div></div></div>
 
 <div class="ph"><p class="pn">2. Pick a template</p><div class="scr"><div class="sb"><span>08:03</span><span><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div><div class="tb"></div>
 <div class="pad"><p class="st">Pick a template</p><p class="bd">Each one opens a grid of shots to fill.</p></div><div style="height:calc(var(--u)*8)"></div>
-<div class="tc" style="--fp:var(--lilac);--ft:var(--lilac-tint);--fi:var(--lilac-ink)"><i></i><b>Talking head</b><p>Hook, the problem, three points, sign-off.</p><span class="tag">4 shots, about 60 seconds</span></div>
-<div class="tc" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><i></i><b>Day in the life</b><p>Small moments from morning to night.</p><span class="tag">9 shots, about 30 seconds</span></div>
-<div class="tc" style="--fp:var(--matcha);--ft:var(--matcha-tint);--fi:var(--matcha-ink)"><i></i><b>Voice over</b><p>B-roll to sit under your voice.</p><span class="tag">6 shots, about 45 seconds</span></div>
+<div class="tc" style="--fp:var(--lilac);--ft:var(--lilac-tint);--fi:var(--lilac-ink)"><i><img src="imagery/phone-tripod.png" alt=""></i><b>Talking head</b><p>Hook, the problem, three points, sign-off.</p><span class="tag">4 shots, about 60 seconds</span></div>
+<div class="tc" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><i><img src="imagery/coffee-cup.png" alt=""></i><b>Day in the life</b><p>Small moments from morning to night.</p><span class="tag">9 shots, about 30 seconds</span></div>
+<div class="tc" style="--fp:var(--matcha);--ft:var(--matcha-tint);--fi:var(--matcha-ink)"><i><img src="imagery/headphones.png" alt=""></i><b>Voice over</b><p>B-roll to sit under your voice.</p><span class="tag">6 shots, about 45 seconds</span></div>
 <div class="grow"></div><div class="home"></div></div></div>
 
 <div class="ph"><p class="pn">3 and 6. Shot grid</p><div class="scr" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><div class="sb"><span>12:48</span><span><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Templates</span></div>
 <div class="pp"><span class="cap">Day in the life</span><div class="sum"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span></div><div class="sumt mt"><span>4 of 9 shots done</span><span>11s of 30s</span></div></div>
-<div class="grid"><div class="bx hook done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">1</span><span class="dir">Say today's promise to camera</span><span class="ft"><span>3s</span><span>1 clip</span></span></div><div class="bx done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">2</span><span class="dir">Morning ritual, hands only</span><span class="ft"><span>2s</span><span>3 takes</span></span></div><div class="bx done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">3</span><span class="dir">Commute time-lapse</span><span class="ft"><span>4s</span><span>1 clip</span></span></div><div class="bx done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">4</span><span class="dir">Sitting down to work</span><span class="ft"><span>2s</span><span>1 clip</span></span></div><div class="bx next"><span class="tg">Next</span><span class="no">5</span><span class="dir">Lunch, top down</span><span class="ft"><span>3s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">6</span><span class="dir">Midday walk, feet only</span><span class="ft"><span>3s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">7</span><span class="dir">The thing you made, close up</span><span class="ft"><span>4s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">8</span><span class="dir">Room emptying, time-lapse</span><span class="ft"><span>5s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">9</span><span class="dir">Sign-off, walking</span><span class="ft"><span>4s</span><span>Empty</span></span></div></div><div class="grow"></div><div class="bt off">Hand off clips</div><div class="home"></div></div></div>
+<div class="grid"><div class="bx hook done"><i class="thumb" style="background-image:url(footage/hook-promise.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">1</span><span class="dir">Say today's promise to camera</span><span class="ft"><span>3s</span><span>1 clip</span></span></div><div class="bx done"><i class="thumb" style="background-image:url(footage/morning-ritual.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">2</span><span class="dir">Morning ritual, hands only</span><span class="ft"><span>2s</span><span>3 takes</span></span></div><div class="bx done"><i class="thumb" style="background-image:url(footage/commute-window.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">3</span><span class="dir">Commute time-lapse</span><span class="ft"><span>4s</span><span>1 clip</span></span></div><div class="bx done"><i class="thumb" style="background-image:url(footage/desk-laptop.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">4</span><span class="dir">Sitting down to work</span><span class="ft"><span>2s</span><span>1 clip</span></span></div><div class="bx next"><span class="tg">Next</span><span class="no">5</span><span class="dir">Lunch, top down</span><span class="ft"><span>3s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">6</span><span class="dir">Midday walk, feet only</span><span class="ft"><span>3s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">7</span><span class="dir">The thing you made, close up</span><span class="ft"><span>4s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">8</span><span class="dir">Room emptying, time-lapse</span><span class="ft"><span>5s</span><span>Empty</span></span></div><div class="bx empty"><span class="no">9</span><span class="dir">Sign-off, walking</span><span class="ft"><span>4s</span><span>Empty</span></span></div></div><div class="grow"></div><div class="bt off">Hand off clips</div><div class="home"></div></div></div>
 
 <div class="ph"><p class="pn">4 and 5. Shot box</p><div class="scr" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><div class="sb"><span>12:51</span><span><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="mid">Shot 5 of 9</span><span style="width:calc(var(--u)*24)"></span></div>
 <div class="pad"><p class="st">Lunch, top down</p><p class="bd">Phone flat above the plate, hands come into frame.</p></div>
-<div class="cam"><svg class="f" viewBox="0 0 358 318" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="358" height="318" fill="#b49a7e"/><path d="M0 40h358M0 120h358M0 200h358M0 280h358" stroke="#a88d71" stroke-width="2"/><circle cx="182" cy="160" r="104" fill="#ece8e1"/><circle cx="182" cy="160" r="78" fill="#f6f3ee"/><circle cx="160" cy="140" r="26" fill="#c98f52"/><circle cx="205" cy="172" r="30" fill="#7f9a5d"/><circle cx="170" cy="190" r="16" fill="#d6b86a"/><path d="M300 30l18 270" stroke="#8a8f94" stroke-width="7" stroke-linecap="round"/><path d="M-10 250c40-10 70 0 92 22l-10 46H-10z" fill="#c7a089"/></svg><span class="pill" style="left:calc(var(--u)*12);top:calc(var(--u)*12)">0:00 / 0:03</span></div>
+<div class="cam"><img class="f" src="footage/lunch-top-down.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><span class="pill" style="left:calc(var(--u)*12);top:calc(var(--u)*12)">0:00 / 0:03</span></div>
 <div class="recrow"><span class="mt">No clips in this box yet</span><span class="rec" aria-label="Record"></span><span class="mt" style="text-align:right">Stops itself at 3s</span></div>
 <p class="lbl">Or pick from your camera roll</p>
-<div class="roll"><i class="f1"><span class="pill">0:04</span></i><i class="f2"><span class="pill">0:12</span></i><i class="f3"><span class="pill">0:03</span></i><i class="f4"><span class="pill">0:27</span></i><i class="f5"><span class="pill">0:08</span></i><i class="f6"><span class="pill">0:15</span></i></div>
+<div class="roll"><i style="background:url(footage/coffee-steam.jpg) center/cover"><span class="pill">0:04</span></i><i style="background:url(footage/commute-window.jpg) center/cover"><span class="pill">0:12</span></i><i style="background:url(footage/desk-laptop.jpg) center/cover"><span class="pill">0:03</span></i><i style="background:url(footage/feet-walking.jpg) center/cover"><span class="pill">0:27</span></i><i style="background:url(footage/golden-hour.jpg) center/cover"><span class="pill">0:08</span></i><i style="background:url(footage/matcha-pour.jpg) center/cover"><span class="pill">0:15</span></i></div>
 <div class="grow"></div><div class="home"></div></div></div>
 
 <div class="ph"><p class="pn">7. Pick a take</p><div class="scr" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)"><div class="sb"><span>16:20</span><span><i style="height:calc(var(--u)*5)"></i><i style="height:calc(var(--u)*7)"></i><i style="height:calc(var(--u)*9)"></i><i style="height:calc(var(--u)*11)"></i><b></b></span></div><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Shot grid</span><span class=mid>Shot 7 of 9</span><span style=width:calc(var(--u)*70)></span></div>
 <div class="pad"><p class="st">The thing you made, close up</p><p class="bd">4 seconds. You have 3 takes. Tap the one to keep.</p></div>
-<div class="takes"><figure><i class="f3"></i><figcaption class="mt">Take 1 · 0:05</figcaption></figure><figure><i class="f5 on"><span class="tg">Chosen</span><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span></i><figcaption class="mt">Take 2 · 0:04</figcaption></figure><figure><i class="f1"></i><figcaption class="mt">Take 3 · 0:06</figcaption></figure></div>
+<div class="takes"><figure><i style="background:url(footage/made-take-1.jpg) center/cover"></i><figcaption class="mt">Take 1 · 0:05</figcaption></figure><figure><i class="on" style="background:url(footage/made-take-2.jpg) center/cover"><span class="tg">Chosen</span><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span></i><figcaption class="mt">Take 2 · 0:04</figcaption></figure><figure><i style="background:url(footage/made-take-3.jpg) center/cover"></i><figcaption class="mt">Take 3 · 0:06</figcaption></figure></div>
 <p class="mt pad" style="color:var(--graphite);margin-top:calc(var(--u)*12)">The other takes stay in your camera roll.</p>
 <div class="grow"></div><div class="bt sec">Film another take</div><div style="height:calc(var(--u)*10)"></div><div class="bt">Keep take 2</div><div class="home"></div></div></div>
 
@@ -333,7 +342,7 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <ol class="ho"><li><span>1</span><span>Hook</span><span>3s</span></li><li><span>2</span><span>Morning ritual</span><span>2s</span></li><li><span>3</span><span>Commute</span><span>4s</span></li><li><span>4</span><span>Sitting down to work</span><span>2s</span></li><li><span>5</span><span>Lunch, top down</span><span>3s</span></li><li><span>6</span><span>Midday walk</span><span>3s</span></li><li><span>7</span><span>The thing you made</span><span>4s</span></li><li><span>8</span><span>Room emptying</span><span>5s</span></li><li><span>9</span><span>Sign-off</span><span>4s</span></li></ol>
 <div class="grow"></div><div class="bt sec">Share another way</div><div style="height:calc(var(--u)*10)"></div><div class="bt">Save album for CapCut</div><div class="home"></div></div></div>
 </div>
-<p class="note">Muted gradient tiles stand in for the creator's footage, which we never tint. Times run through one day, in UK time.</p>
+<p class="note">Generated phone stills stand in for the creator's footage, shown as filmed and never tinted. Times run through one day, in UK time.</p>
 </div>
 </section>
 
@@ -341,13 +350,13 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <p class="name">Shot box</p>
 <div class="fr" style="--fp:var(--tangerine);--ft:var(--tangerine-tint);--fi:var(--tangerine-ink)">
 <h2>One box per shot, three across</h2>
-<p class="lead">The grid is home. It fills with the format's tint as the day goes, so progress is something you see before you read it.</p>
+<p class="lead">The grid is home. Each filled box shows the take you chose, framed in the format's tint, so by evening the grid looks like your Instagram grid of the day.</p>
 <div class="states">
 <figure><div class="bx hook"><span class="no">1</span><span class="dir">Say today's promise to camera</span><span class="ft"><span>3s</span><span>Empty</span></span></div><figcaption><b>Hook, empty</b>Always box 1. Strawberry tint, dashed in its ink.</figcaption></figure>
-<figure><div class="bx hook done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">1</span><span class="dir">Say today's promise to camera</span><span class="ft"><span>3s</span><span>1 clip</span></span></div><figcaption><b>Hook, filled</b>Stays Strawberry, gains the tick.</figcaption></figure>
+<figure><div class="bx hook done"><i class="thumb" style="background-image:url(footage/hook-promise.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">1</span><span class="dir">Say today's promise to camera</span><span class="ft"><span>3s</span><span>1 clip</span></span></div><figcaption><b>Hook, filled</b>The chosen take in a Strawberry frame, with the tick.</figcaption></figure>
 <figure><div class="bx empty"><span class="no">6</span><span class="dir">Midday walk, feet only</span><span class="ft"><span>3s</span><span>Empty</span></span></div><figcaption><b>Empty</b>White, 1.5px dashed Graphite.</figcaption></figure>
 <figure><div class="bx next"><span class="tg">Next</span><span class="no">5</span><span class="dir">Lunch, top down</span><span class="ft"><span>3s</span><span>Empty</span></span></div><figcaption><b>Next to film</b>2px border in the ink, Next tag.</figcaption></figure>
-<figure><div class="bx done"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">2</span><span class="dir">Morning ritual, hands only</span><span class="ft"><span>2s</span><span>3 takes</span></span></div><figcaption><b>Filled</b>The tint, ink text and tick. Shows the take count.</figcaption></figure>
+<figure><div class="bx done"><i class="thumb" style="background-image:url(footage/morning-ritual.jpg)"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span class="no">2</span><span class="dir">Morning ritual, hands only</span><span class="ft"><span>2s</span><span>3 takes</span></span></div><figcaption><b>Filled</b>The chosen take as a thumbnail in a tint frame. Ink tick and take count.</figcaption></figure>
 <figure><div class="bx miss"><span class="no">3</span><span class="dir">Clip missing, tap to refill</span><span class="ft"><span>4s</span><span>Missing</span></span></div><figcaption><b>Clip missing</b>Deleted from the camera roll. Lemon, like a nudge.</figcaption></figure>
 </div>
 </div>
@@ -375,17 +384,20 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:6px}
 <section class="f w6">
 <p class="name">Imagery</p>
 <div class="fr">
-<h2>Graphic, not drawn</h2>
-<p class="lead">Artistic but modern. Flat shapes, clean edges, bold crops.</p>
+<h2>Magazine cut-outs</h2>
+<p class="lead">Black and white halftone objects with a paper edge, stuck on flat colour. Arts and crafts, a little kitsch, like a collage from an old paper magazine.</p>
 <div class="im">
-<figure style="background:var(--tangerine-tint)"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="90" rx="26" ry="5" fill="var(--tangerine-ink)" opacity=".18"/><path d="M30 30h40l-6 58H36z" fill="var(--white)"/><path d="M30 30h40l-1.2 12H31.2z" fill="var(--tangerine)"/><rect x="27" y="24" width="46" height="8" rx="4" fill="var(--clapper)"/><path d="M44 16c0-6 6-6 6-12M54 16c0-6 6-6 6-12" stroke="var(--tangerine-ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><figcaption style="color:var(--tangerine-ink)">Cut-out object on its tint</figcaption></figure>
-<figure style="background:var(--lilac-tint)"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="38" y="14" width="24" height="18" rx="4" fill="var(--clapper)"/><circle cx="50" cy="23" r="5" fill="var(--lilac)"/><path d="M50 34v18M50 52L30 90M50 52l20 38M50 52v38" stroke="var(--lilac-ink)" stroke-width="4" stroke-linecap="round"/></svg><figcaption style="color:var(--lilac-ink)">Kit as icons: the tripod</figcaption></figure>
+<figure style="background:var(--tangerine-tint)"><img src="imagery/coffee-cup.png" alt="Halftone cut-out of a takeaway coffee cup"><figcaption style="color:var(--tangerine-ink)">Day in the life</figcaption></figure>
+<figure style="background:var(--matcha-tint)"><img src="imagery/headphones.png" alt="Halftone cut-out of headphones"><figcaption style="color:var(--matcha-ink)">Voice over</figcaption></figure>
+<figure style="background:var(--lilac-tint)"><img src="imagery/phone-tripod.png" alt="Halftone cut-out of a phone on a mini tripod"><figcaption style="color:var(--lilac-ink)">Talking head</figcaption></figure>
+<figure style="background:var(--lemon-tint)"><img src="imagery/alarm-clock.png" alt="Halftone cut-out of an alarm clock"><figcaption style="color:var(--lemon-ink)">Nudges</figcaption></figure>
+<figure style="background:var(--strawberry-tint)"><img src="imagery/megaphone.png" alt="Halftone cut-out of a megaphone"><figcaption style="color:var(--strawberry-ink)">The hook</figcaption></figure>
 </div>
 <ul class="plain">
-<li>Cut-out objects on a tint panel, lit from the front with a soft shadow, like a product shot.</li>
-<li>The creator's own clips are the real imagery, in a tight grid, never filtered or tinted by us.</li>
-<li>Icons are rounded lines, 24px, 1.75px stroke, in Clapper or an ink.</li>
-<li>Blank Street's posters are mood only. Never use their images.</li>
+<li>Always black and white halftone with its paper edge. The colour comes from the tint behind, never from the picture.</li>
+<li>On its flavour's tint only, tilted up to 6 degrees, and it may overlap a poster title like a clipping.</li>
+<li>One cut-out per screen at most, and never inside the shot grid: there the creator's own clips are the pictures.</li>
+<li>New ones come from brand/imagery/generate.py, so the recipe stays the same. Granola's scans are the model for the approach, never their images.</li>
 </ul>
 </div>
 </section>
@@ -428,8 +440,6 @@ const pairs=[["Clapper","#111111","White","#FFFFFF","text"],["Graphite","#6B6B6B
 document.getElementById("ct").innerHTML=pairs.map(([a,ah,b,bh,k])=>{const r=R(ah,bh);const res=k==="pop"?'<span class="warn">Decoration only</span>':k==="icon"?'<span class="warn">Icons only</span>':r>=4.5?'<span class="ok">AA</span>':'<span class="warn">Large only</span>';return`<tr><td><span class="chip" style="background:${bh};color:${ah};border:1px solid var(--hairline)">${a}</span></td><td>${b}</td><td class="n">${r.toFixed(1)}:1</td><td>${res}</td></tr>`}).join("");
 const vo=[["tangerine","Coffee run in 10. Grab the steam before you sip"],["lilac","Window light's lovely right now. Tripod out"],["strawberry","Hook's in the bag. 4 shots to go"],["matcha","Nine takes? Pick your favourite, we'll keep the rest"],["lemon","That's a wrap. Your day's ready to stitch"]];
 document.getElementById("voice").innerHTML=vo.map(([c,t])=>`<div style="background:var(--${c}-tint);color:var(--${c}-ink)">${t}</div>`).join("");
-let d="";const cols=5;for(let r=0;r<3;r++)for(let k=0;k<cols;k++){const x=36+k*34,y=60+r*34,n=r*cols+k;d+=n===0?`<circle cx="${x}" cy="${y}" r="12" fill="var(--strawberry)"/>`:n<7?`<circle cx="${x}" cy="${y}" r="12" fill="var(--white)"/>`:`<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="var(--white)" stroke-width="3"/>`}
-document.getElementById("dots").innerHTML=d;
 }
 </script>
 </body>

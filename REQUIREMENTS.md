@@ -33,12 +33,13 @@ flowchart LR
 
 1. **Sign in.** The creator logs into their own account.
 2. **Pick a template.** Three to choose from: talking head, day in the life, voice over.
-3. **See the shot grid.** The template opens as a grid of boxes, three across, one box per shot. Day in the life is a 3 by 3.
+   - **Say your plan.** Before the grid comes up, the creator can say their ideas or plan for the day out loud. Added on 11 December, requirement 18.
+3. **See the shot grid.** The template opens as a grid of boxes, three across, one box per shot. Day in the life is a 3 by 3. The grid is heading for a vertical camera view with the boxes laid over it, like Instagram's record screen (requirement 19).
 4. **Read a box.** Each box has a short description of the shot and how long it needs to be, and can hold video.
 5. **Fill a box.** Tapping a box opens it to film the shot, or to pick a clip from the camera roll, which scrolls along the bottom.
 6. **Watch progress.** A summary bar at the top of the grid shows how many shots are done and updates as each box is filled.
 7. **Pick a take.** A box can hold several takes. The creator chooses the one to keep.
-8. **Hand off.** The chosen takes go to an editor in grid order.
+8. **Hand off.** The chosen takes go to an album on the phone, and from there to Instagram, TikTok or CapCut, in grid order.
 
 ## Screens
 
@@ -78,6 +79,15 @@ Must means today's build fails without it. Should means build it once the musts 
 | 15 | Teleprompter and script from a voice dump | Later | |
 | 16 | Shot lists tailored by the agent | Later | |
 | 17 | Stitching or editing in the app | Later | Only if the handoff to an editor proves not to be enough |
+| 18 | Say your ideas or plan for the day after picking a template | Should | Between the picker and the grid, the creator can talk, sees their words written down, and can skip. What they said is kept with the project |
+| 19 | The shot grid sits over a vertical camera view | Should | The grid screen is a 9:16 camera view with the summary bar and the shot boxes laid over it and a record button at the bottom, like Instagram's record screen |
+| 20 | Export to Instagram, TikTok and CapCut | Should | From hand off, each of the three opens with the chosen takes, in order |
+
+Requirements 18 to 20 were added by Samira on 11 December, after the first two slices were built.
+
+- **18 feeds Ghita's logic.** What the shots are for a given plan is Ghita's to define and push. The app also has a memory of things it has learnt about the creator (`lib/data/memories_repository.dart`), and the plan is read alongside it. Until that logic lands, the plan is saved and the template's fixed shots are shown.
+- **19 replaces the plain grid** from slice 3 once filming works. The data and the summary bar stay as they are.
+- **20 is requirement 12 with names on it.** The album (requirement 9) is still the first way out, and the app still posts nothing itself: it opens the other app with the clips.
 
 Requirements 9 and 12 follow the handoff order in `ARCHITECTURE.md`: the album first, then the share sheet.
 
@@ -141,7 +151,10 @@ Each slice is one pull request that leaves `main` working. Camera, camera roll a
 6. **Takes and the chosen take.**
 7. **Hand off: the album.**
 8. **The other two templates**, as data only.
-9. **Shoulds**, in the order of the table.
+9. **Say your plan** (requirement 18), saved with the project.
+10. **The grid over the camera** (requirement 19).
+11. **Export to Instagram, TikTok and CapCut** (requirements 12 and 20).
+12. **The other shoulds**, in the order of the table.
 
 ## The brand on these screens
 
@@ -152,7 +165,7 @@ Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list 
 - Stitching, trims, captions, music and effects.
 - Video analysis of any kind. Templates are written by hand.
 - Calendar-aware or location-aware reminders.
-- Posting to any platform from the app.
+- Posting to any platform from the app. Exporting opens Instagram, TikTok or CapCut with the clips; the creator posts from there.
 - A second phone, sharing or collaboration.
 - App store submission.
 
@@ -163,3 +176,6 @@ Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list 
 - [ ] Is the grid always nine boxes, or one box per shot? This file says one per shot, three across.
 - [ ] Does CapCut's media picker keep the album's order? `ARCHITECTURE.md` lists it to check on a phone, and requirement 9 depends on it.
 - [ ] Is the name Shotlist settled?
+- [ ] Is saying your plan a must for today, and can it be typed as well as spoken?
+- [ ] On the camera view, are the boxes a 3 by 3 over the picture or a strip above the record button?
+- [ ] Do Instagram and TikTok accept several clips in order from the share sheet? To check on a phone.
