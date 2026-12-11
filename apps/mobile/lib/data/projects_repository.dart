@@ -105,7 +105,9 @@ class ProjectsRepository {
 
   /// Starts a project from [template], one shot per template shot, titled
   /// with today's date like "Day in the life, 11 Dec". The template must
-  /// already be saved in `formats`.
+  /// already be saved in `formats`. A shot with a time of day gets its
+  /// reminder at that time today, even when today has already passed it:
+  /// the project is today's shoot, so a passed time is simply never booked.
   Future<int> start(Template template) => create(
     formatId: template.id,
     formatVersion: template.version,
@@ -119,6 +121,8 @@ class ProjectsRepository {
           anchor: shot.anchor,
           motion: shot.motion,
           place: shot.place,
+          nudge: shot.nudge,
+          reminderAt: shot.at?.on(_clock.now()),
         ),
     ],
   );

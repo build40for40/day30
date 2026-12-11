@@ -26,4 +26,23 @@ describe("formats", () => {
     expect(format.shots).toHaveLength(9);
     expect(format.shots.reduce((total, shot) => total + shot.seconds, 0)).toBe(30);
   });
+
+  it.each(formats)("$name writes any shot time as HH:MM and keeps nudges short", (format) => {
+    for (const shot of format.shots) {
+      if (shot.at !== undefined) expect(shot.at).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
+      if (shot.nudge !== undefined) {
+        expect(shot.nudge).not.toBe("");
+        expect(shot.nudge.split(/\s+/).length).toBeLessThan(10);
+      }
+    }
+  });
+
+  it("gives every day in the life shot a time, in order from the hook", () => {
+    const format = formats.find((format) => format.id === "day-in-the-life")!;
+    const times = format.shots.map((shot) => shot.at);
+    for (const time of times) expect(time).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
+    expect(new Set(times).size).toBe(times.length);
+    expect(times).toEqual([...times].sort());
+    for (const shot of format.shots) expect(shot.nudge).toBeTruthy();
+  });
 });
