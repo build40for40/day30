@@ -51,7 +51,7 @@
         {
           "name": "Hairline",
           "hex": "#EDEDED",
-          "use": "Borders on shot rows and inputs, dividers"
+          "use": "Borders on template cards and inputs, dividers"
         }
       ],
       "anchor": [
@@ -108,7 +108,7 @@
           "use": "The record button and the hook shot, in every format"
         }
       ],
-      "howAccentsWork": "Every accent comes in three strengths. Pop (hex) is for progress bars, poster details, the record button and fills behind Clapper text. Pops are under 3:1 on white, so a pop is never text and never the only outline of a control. Tint is for the poster panel and highlighted rows. Ink is text on its tint and on white, plus shot circles, ticks and the picked take's ring."
+      "howAccentsWork": "Every accent comes in three strengths. Pop (hex) is for progress bars, poster details, the record button and fills behind Clapper text. Pops are under 3:1 on white, so a pop is never text and never the only outline of a control. Tint is for the poster panel, filled shot boxes and tags. Ink is text on its tint and on white, plus the next shot box's border, ticks and the chosen take's ring."
     },
     "never": [
       "Text in a pop colour. Pops fail contrast on white; use the ink",
@@ -327,7 +327,7 @@
     ]
   },
   "components": {
-    "shapes": "20px corners on poster panels and cards, 12px on shot rows and inputs, full pills for buttons and tags. No shadows anywhere except the floating record button.",
+    "shapes": "20px corners on poster panels and template cards, 12px on shot boxes and inputs, full pills for buttons and tags. No shadows anywhere except the floating record button.",
     "items": [
       {
         "name": "Primary button",
@@ -346,12 +346,32 @@
         "spec": "Full width, 20px corners, the format's tint, poster title in its ink, a progress bar under it made of the pop (done) and White (to do)"
       },
       {
-        "name": "Shot row",
-        "spec": "56px tall minimum, 12px corners, 1px Hairline border. A 24px circle on the left in the format's ink: a 2px ring when to do, filled with a White tick when done. Shot name in Clapper, duration in Graphite"
+        "name": "Shot box",
+        "spec": "One per shot, three across in shot order, 8px gaps, 4:5, 12px corners. Shot number at the top and two lines of direction in Inter 13 Medium, then duration on the left and clip count on the right in Meta. Empty is White with a 1.5px dashed Graphite border. Next to film is White with a 2px solid border in the format's ink and a Next tag. Filled is the format's tint with ink text and an ink tick badge, so the grid fills with colour as the day goes. A missing clip is Lemon tint with Lemon ink: Clip missing, tap to refill"
       },
       {
-        "name": "Hook row",
-        "spec": "A shot row on Strawberry tint with Strawberry ink text, always first"
+        "name": "Hook box",
+        "spec": "Always box 1, in every format. Strawberry tint with Strawberry ink, empty or filled. Empty adds a 1.5px dashed Strawberry ink border"
+      },
+      {
+        "name": "Summary bar",
+        "spec": "Lives in the shot grid's poster panel: one 6px segment per shot with 4px gaps, the pop when filled and White when not. Under it in Meta, shots done on the left (4 of 9 shots) and seconds filmed of the total on the right (11s of 30s)"
+      },
+      {
+        "name": "Template card",
+        "spec": "White, 20px corners, 1px Hairline border, 16px padding. The template's name as a shot name, one line of body, then a tag in its tint and ink with its size: 9 shots, about 30 seconds"
+      },
+      {
+        "name": "Camera preview",
+        "spec": "The creator's footage, never tinted or filtered. 20px corners, the shot's direction above it, a Clapper pill with the duration in White on it"
+      },
+      {
+        "name": "Camera roll strip",
+        "spec": "Recent videos as 9:16 thumbnails, 64px wide with 8px gaps, scrolling sideways along the bottom of the shot box screen. Each has its duration in a Clapper pill with White Meta text"
+      },
+      {
+        "name": "Hand off row",
+        "spec": "44px, shot number in Graphite, name in Clapper, duration on the right in Graphite, Hairline divider. The list sits under a poster panel that reads That's a wrap with every segment filled"
       },
       {
         "name": "Nudge",
@@ -359,7 +379,7 @@
       },
       {
         "name": "Take grid",
-        "spec": "Three columns of 9:16 thumbnails with 4px gaps, like an Instagram grid. The picked take gets a 3px ring in the format's ink and an ink tick badge"
+        "spec": "9:16 thumbnails three across with 4px gaps, like an Instagram grid, each labelled with its take number and length. The chosen take gets a 3px ring in the format's ink, an ink tick badge and a Chosen tag. A box with one clip needs no pick"
       },
       {
         "name": "Input",
@@ -400,7 +420,7 @@
   "motion": {
     "rules": [
       "Quick and springy, like iOS: 200 to 300ms, ease out",
-      "Ticking a shot pops the circle and fills it, nothing more",
+      "Filling a shot box washes it in the tint and pops the tick in, nothing more",
       "No motion when the phone asks for reduced motion"
     ]
   },

@@ -143,13 +143,9 @@ Each slice is one pull request that leaves `main` working. Camera, camera roll a
 8. **The other two templates**, as data only.
 9. **Shoulds**, in the order of the table.
 
-## What the brand still needs
+## The brand on these screens
 
-Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list of rows.
-
-- **A shot box.** `brand.json` describes a 56px shot row. The grid needs a box component with empty, filled and next-to-film states, a number, two lines of direction, a duration and a clip count. Lawrence owns the brand, so this is his to add.
-- **The hook box** keeps the hook row's Strawberry tint.
-- **The summary bar** is the poster panel's progress bar, in the template's pop colour.
+Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list of rows. `brand/brand.json` now has the shot box (empty, next to film, filled and clip missing), the hook box, the summary bar, the template card, the camera roll strip and the hand off row, and `brand/guidelines.html` draws all six screens in the brand.
 
 ## Out of scope today
 
