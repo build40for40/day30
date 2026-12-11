@@ -1,0 +1,169 @@
+# Product requirements
+
+What Shotlist has to do for the creator, screen by screen, and what "done" means for each piece. Written on 11 December 2026 from Samira's eight-step journey. How it's built is in [`ARCHITECTURE.md`](ARCHITECTURE.md), how it looks and sounds is in `brand/brand.json`, and this file follows both.
+
+## Done today
+
+One person can sign in on a real phone, pick a template, fill every box in its shot grid by filming or from the camera roll, choose a take for each box, and hand the chosen clips to CapCut in order.
+
+There's no stitching or editing in the app (see `ARCHITECTURE.md`). The journey's last two steps were "stitch" and "edit after"; they are now "pick a take" and "hand off".
+
+## Who it's for
+
+Early to mid tier creators: roughly 10k to 250k followers, making content as a side hustle next to a job, with no team. Advanced creators with their own system are not the target today.
+
+- They forget to film. Days pass with nothing captured, and a day in the life can't be reshot.
+- Knowing what to film is harder than editing.
+- The hook in the first few seconds matters most and is the shot most often forgotten.
+
+## The journey
+
+The shot grid is home: the creator leaves it to fill one box and comes back to it until the grid is full.
+
+```mermaid
+flowchart LR
+  A["1. Sign in"] --> B["2. Pick a template"]
+  B --> C["3. Shot grid<br/>6. summary bar"]
+  C -- "tap a box" --> D["4 and 5. Shot box<br/>film, or pick from camera roll"]
+  D -- "clip lands in the box" --> C
+  D -- "several takes" --> E["7. Pick a take"]
+  E --> C
+  C -- "every box has a chosen take" --> F["8. Hand off<br/>to CapCut or another editor"]
+```
+
+1. **Sign in.** The creator logs into their own account.
+2. **Pick a template.** Three to choose from: talking head, day in the life, voice over.
+3. **See the shot grid.** The template opens as a grid of boxes, three across, one box per shot. Day in the life is a 3 by 3.
+4. **Read a box.** Each box has a short description of the shot and how long it needs to be, and can hold video.
+5. **Fill a box.** Tapping a box opens it to film the shot, or to pick a clip from the camera roll, which scrolls along the bottom.
+6. **Watch progress.** A summary bar at the top of the grid shows how many shots are done and updates as each box is filled.
+7. **Pick a take.** A box can hold several takes. The creator chooses the one to keep.
+8. **Hand off.** The chosen takes go to an editor in grid order.
+
+## Screens
+
+Unbranded wireframes: layout and content only. Build them with the components and tokens in `brand/brand.json`.
+
+![The six screens side by side](docs/wireframes/all-six-screens.png)
+
+| Screen | Journey steps | Wireframe | What's on it |
+| --- | --- | --- | --- |
+| Sign in | 1 | [1-sign-in.png](docs/wireframes/1-sign-in.png) | Logo, one line of what you get, one button. Opens WorkOS in the browser and returns to the template picker. |
+| Pick a template | 2 | [2-pick-a-template.png](docs/wireframes/2-pick-a-template.png) | Three cards, each with the template's name, one line, its shot count and running time. |
+| Shot grid | 3, 4, 6 | [3-shot-grid.png](docs/wireframes/3-shot-grid.png) | Summary bar (shots done, seconds filmed of the total), the grid, and the hand-off button. An empty box is dashed; a filled one is solid. Each box shows its number, direction, duration and clip count. |
+| Shot box | 4, 5 | [4-5-shot-box.png](docs/wireframes/4-5-shot-box.png) | The shot's direction and duration, the camera preview, the record button, and a strip of recent camera roll videos along the bottom. |
+| Pick a take | 7 | [7-pick-a-take.png](docs/wireframes/7-pick-a-take.png) | The box's takes as 9:16 thumbnails, three across, with the chosen one marked. This is the brand's take grid. |
+| Hand off | 8 | [8-hand-off.png](docs/wireframes/8-hand-off.png) | The chosen takes listed in order with durations, and the ways to send them to an editor. |
+
+## Requirements
+
+Must means today's build fails without it. Should means build it once the musts work on a phone. Later means not today.
+
+| # | Requirement | Priority | Done when |
+| --- | --- | --- | --- |
+| 1 | Sign in to your own account | Must | A signed-out creator can't reach the grid; a signed-in one lands on templates |
+| 2 | Pick one of three templates | Must | Tapping a template makes a project and opens its shot grid |
+| 3 | Shot grid, three boxes across, one per shot | Must | Every shot in the template has a box, in order, hook first |
+| 4 | Description and duration on every box | Must | Each box shows one line of direction and its seconds |
+| 5 | Film a shot from its box | Must | The camera opens with the direction on screen, the take is saved to the camera roll and lands in that box |
+| 6 | Fill a box from the camera roll | Must | A strip of recent videos scrolls along the bottom of the box, and tapping one fills it |
+| 7 | Summary bar of shots done | Must | The bar reads the right count after every fill and every removal |
+| 8 | A box holds several takes, one chosen | Must | A second take can be added, and exactly one is marked as chosen. A box with one clip needs no pick |
+| 9 | Hand the chosen takes to an editor | Must | With every box filled, the chosen takes land in a camera roll album named after the project, and CapCut's media picker shows them |
+| 10 | Grid and progress survive closing the app | Must | Reopening shows the same grid with the same boxes filled |
+| 11 | Recording stops at the shot's duration | Should | A 2 second shot can't run to 10 |
+| 12 | Hand off through the share sheet | Should | The chosen takes go, in order, to any app that accepts several videos |
+| 13 | Reminders through the day | Should | A notification arrives at a shot's time and opens its box |
+| 14 | A missing clip is shown, not hidden | Should | A box whose video was deleted from the camera roll says so and can be refilled |
+| 15 | Teleprompter and script from a voice dump | Later | |
+| 16 | Shot lists tailored by the agent | Later | |
+| 17 | Stitching or editing in the app | Later | Only if the handoff to an editor proves not to be enough |
+
+Requirements 9 and 12 follow the handoff order in `ARCHITECTURE.md`: the album first, then the share sheet.
+
+## The templates
+
+A template is a fixed, ordered list of shots, written by us and served as data by `GET /formats`. The three below are first drafts to argue with: Ghita defines the real ones.
+
+Every template follows the same rules:
+
+- The first shot is a hook of 3 seconds or less.
+- Each shot has a one-line direction a stranger could follow, and a duration in seconds.
+- Shots mix static and moving, indoor and outdoor.
+- Cuts land every 2 to 5 seconds, to match short-video pacing.
+- Each shot can carry a time of day, which sets its reminder.
+
+| Template | Shots | Grid | Running time |
+| --- | --- | --- | --- |
+| Day in the life | 9 | 3 by 3 | About 30 seconds |
+| Voice over | 6 | 3 by 2 | About 45 seconds |
+| Talking head | 4 | 3 and 1 | About 60 seconds |
+
+**Day in the life (build this one first)**
+
+1. Hook: say today's promise to camera, 3s
+2. Morning ritual, hands only, 2s
+3. Commute time-lapse, 4s
+4. Sitting down to work, 2s
+5. Lunch, top down, 3s
+6. Midday walk, feet only, 3s
+7. The thing you made, close up, 4s
+8. Room emptying, time-lapse, 5s
+9. Sign-off, one line, walking, 4s
+
+**Voice over**
+
+1. Hook image: the most striking thing you'll show, 3s
+2. Wide shot that sets the place, 6s
+3. Hands doing the thing, 8s
+4. Detail close up, 8s
+5. The result, 10s
+6. You, reacting or using it, 10s
+
+**Talking head**
+
+1. Hook line to camera, 3s
+2. The problem, in your own words, 15s
+3. Three points, one breath each, 30s
+4. Sign-off and what to do next, 12s
+
+Day in the life has a known weakness: the story of the day isn't known in the morning. The shots above are chosen to work whatever happens, and shot 7 is the only one that depends on the day.
+
+## Build order
+
+Each slice is one pull request that leaves `main` working. Camera, camera roll and handoff can only be proven on a real phone, so those pull requests name the device they were tried on.
+
+1. **Sign-in on a real phone.** It's on `main` but hasn't been tried on a device.
+2. **Templates as data.** `GET /formats` serves day in the life; the picker lists what it returns.
+3. **Shot grid with the summary bar**, reading a project from SQLite, with boxes filled by hand in the test panel.
+4. **Fill a box from the camera roll.**
+5. **Film a shot from its box.**
+6. **Takes and the chosen take.**
+7. **Hand off: the album.**
+8. **The other two templates**, as data only.
+9. **Shoulds**, in the order of the table.
+
+## What the brand still needs
+
+Agreed with Samira on 11 December: the shot list is a grid of boxes, not a list of rows.
+
+- **A shot box.** `brand.json` describes a 56px shot row. The grid needs a box component with empty, filled and next-to-film states, a number, two lines of direction, a duration and a clip count. Lawrence owns the brand, so this is his to add.
+- **The hook box** keeps the hook row's Strawberry tint.
+- **The summary bar** is the poster panel's progress bar, in the template's pop colour.
+
+## Out of scope today
+
+- Stitching, trims, captions, music and effects.
+- Video analysis of any kind. Templates are written by hand.
+- Calendar-aware or location-aware reminders.
+- Posting to any platform from the app.
+- A second phone, sharing or collaboration.
+- App store submission.
+
+## Open questions
+
+- [ ] Are reminders in for today? This file keeps them as a should, after the eight steps work.
+- [ ] One template or three today? This file says build day in the life end to end, then add the other two as data.
+- [ ] Is the grid always nine boxes, or one box per shot? This file says one per shot, three across.
+- [ ] Does CapCut's media picker keep the album's order? `ARCHITECTURE.md` lists it to check on a phone, and requirement 9 depends on it.
+- [ ] Is the name Shotlist settled?

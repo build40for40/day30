@@ -10,6 +10,8 @@ Shared 40 for 40 context, services and rules live in `../AGENTS.md`. How the app
 
 **Brand:** the app is called Shotlist for now, and its look is the "Matcha Run" direction. Read `brand/brand.json` before building any UI or writing anything users will see. Web pages use `brand/tokens.css` (copy it into `apps/landing/public/day30/`, since only that folder is served); the Flutter app takes the same values from `brand.json` into its theme. The readable copy is the "Brand guidelines: Matcha Run" card on the `day30` board, so change both together. `brand/guidelines.html` is the same guidelines as one page, published as the "Shotlist brand guidelines" artifact.
 
+**Requirements:** what the app has to do, screen by screen, with wireframes and the build order, is in [`REQUIREMENTS.md`](REQUIREMENTS.md). Read it before building a screen or a flow, and build the slices in its order.
+
 ## Layout
 
 A pnpm workspace, so the day can add artifacts without restructuring.
