@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'data/database.dart';
 import 'data/projects_repository.dart';
+import 'data/take_thumbnails.dart';
 import 'templates.dart';
 import 'theme.dart';
 
@@ -13,15 +16,25 @@ class ShotGrid extends StatefulWidget {
     required this.projects,
     required this.projectId,
     required this.template,
+    this.thumbnails,
     this.onOpen,
+    this.onHandOff,
   });
 
   final ProjectsRepository projects;
   final int projectId;
   final Template template;
 
+  /// Draws each filled box's chosen take. Null leaves filled boxes as flat
+  /// tint.
+  final TakeThumbnails? thumbnails;
+
   /// Called with the box the creator tapped. Null leaves the boxes inert.
   final ValueChanged<ShotBox>? onOpen;
+
+  /// Called from the hand off button, which only works once every box is
+  /// filled. Null leaves the button out.
+  final VoidCallback? onHandOff;
 
   @override
   State<ShotGrid> createState() => _ShotGridState();
@@ -31,6 +44,19 @@ class _ShotGridState extends State<ShotGrid> {
   late final Stream<List<ShotBox>> _grid = widget.projects.watchGrid(
     widget.projectId,
   );
+
+  /// One request per video, kept so a rebuild doesn't ask the phone again.
+  final _pictures = <String, Future<Uint8List?>>{};
+
+  Future<Uint8List?>? _picture(ShotBox box) {
+    final chosen = box.chosen;
+    final thumbnails = widget.thumbnails;
+    if (chosen == null || chosen.missing || thumbnails == null) return null;
+    return _pictures.putIfAbsent(
+      chosen.platformId,
+      () => thumbnails.thumbnail(chosen.platformId),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,17 +87,38 @@ class _ShotGridState extends State<ShotGrid> {
               physics: const NeverScrollableScrollPhysics(),
               children: [
                 for (final (index, box) in boxes.indexed)
-                  ShotBoxTile(
-                    number: index + 1,
-                    box: box,
-                    flavour: flavour,
-                    next: index == next,
-                    onTap: widget.onOpen == null
-                        ? null
-                        : () => widget.onOpen!(box),
+                  FutureBuilder(
+                    future: _picture(box),
+                    builder: (context, picture) => ShotBoxTile(
+                      number: index + 1,
+                      box: box,
+                      flavour: flavour,
+                      next: index == next,
+                      thumbnail: picture.data,
+                      onTap: widget.onOpen == null
+                          ? null
+                          : () => widget.onOpen!(box),
+                    ),
                   ),
               ],
             ),
+            if (widget.onHandOff != null) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const Key('hand-off'),
+                onPressed: next == -1 ? widget.onHandOff : null,
+                child: const Text('Hand off clips'),
+              ),
+              if (next != -1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Fill every box first.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+            ],
           ],
         );
       },
@@ -175,6 +222,7 @@ class ShotBoxTile extends StatelessWidget {
     required this.box,
     required this.flavour,
     this.next = false,
+    this.thumbnail,
     this.onTap,
   });
 
@@ -184,6 +232,10 @@ class ShotBoxTile extends StatelessWidget {
 
   /// Whether this is the first box still to film.
   final bool next;
+
+  /// The chosen take as an encoded picture. A filled box without one keeps
+  /// the flat tint.
+  final Uint8List? thumbnail;
   final VoidCallback? onTap;
 
   @override
@@ -191,7 +243,12 @@ class ShotBoxTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final shot = box.shot;
     final hook = shot.anchor == TimeAnchor.hook;
-    final wears = hook ? Flavour.strawberry : flavour;
+    final missing = box.chosen?.missing ?? false;
+    final wears = missing
+        ? Flavour.lemon
+        : hook
+        ? Flavour.strawberry
+        : flavour;
     final coloured = hook || box.filled;
     final ink = coloured ? wears.ink : Brand.clapper;
     final meta = text.labelMedium?.copyWith(
@@ -205,7 +262,8 @@ class ShotBoxTile extends StatelessWidget {
       label:
           'Shot $number, ${shot.title}, '
           '${seconds == null ? '' : '$seconds seconds, '}'
-          '${takesLabel(box.takes)}${next ? ', next to film' : ''}',
+          '${missing ? 'clip missing, tap to refill' : takesLabel(box.takes)}'
+          '${next ? ', next to film' : ''}',
       excludeSemantics: true,
       child: CustomPaint(
         foregroundPainter: box.filled
@@ -225,47 +283,145 @@ class ShotBoxTile extends StatelessWidget {
           child: InkWell(
             borderRadius: radius,
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('$number', style: meta?.copyWith(color: ink)),
-                      const Spacer(),
-                      if (box.filled)
-                        _Tick(ink: wears.ink)
-                      else if (next)
-                        _NextTag(flavour: wears),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Text(
-                      shot.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.3,
-                        fontWeight: FontWeight.w500,
-                        color: ink,
-                      ),
+            child: thumbnail != null && !missing
+                ? _Framed(
+                    number: number,
+                    picture: thumbnail!,
+                    ink: wears.ink,
+                    meta: meta,
+                    seconds: seconds,
+                    takes: box.takes,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('$number', style: meta?.copyWith(color: ink)),
+                            const Spacer(),
+                            if (box.filled)
+                              _Tick(ink: wears.ink)
+                            else if (next)
+                              _NextTag(flavour: wears),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Expanded(
+                          child: Text(
+                            missing
+                                ? 'Clip missing, tap to refill'
+                                : shot.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              seconds == null ? '' : '${seconds}s',
+                              style: meta,
+                            ),
+                            Text(takesLabel(box.takes), style: meta),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(seconds == null ? '' : '${seconds}s', style: meta),
-                      Text(takesLabel(box.takes), style: meta),
-                    ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A filled box: the chosen take inside a 4px frame of the tint, with the
+/// number and tick on the picture and the duration and take count under it.
+class _Framed extends StatelessWidget {
+  const _Framed({
+    required this.number,
+    required this.picture,
+    required this.ink,
+    required this.meta,
+    required this.seconds,
+    required this.takes,
+  });
+
+  final int number;
+  final Uint8List picture;
+  final Color ink;
+  final TextStyle? meta;
+  final int? seconds;
+  final int takes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: Column(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.memory(
+                    picture,
+                    key: Key('shot-take-$number'),
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: const ShapeDecoration(
+                        color: Brand.white,
+                        shape: StadiumBorder(),
+                      ),
+                      child: Text('$number', style: meta?.copyWith(color: ink)),
+                    ),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Brand.white,
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: _Tick(ink: ink),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(seconds == null ? '' : '${seconds}s', style: meta),
+                Text(takesLabel(takes), style: meta),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
