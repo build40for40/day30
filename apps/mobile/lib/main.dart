@@ -9,6 +9,7 @@ import 'auth/token_store.dart';
 import 'auth/workos_client.dart';
 import 'clock.dart';
 import 'config.dart';
+import 'data/creator_database.dart';
 import 'debug_panel.dart';
 
 void main() {
@@ -31,6 +32,7 @@ void main() {
       auth: auth,
       api: Api(base: apiBase, tokens: auth, client: client),
       clock: clock,
+      database: CreatorDatabase(auth.states),
     ),
   );
 }
@@ -41,11 +43,13 @@ class Day30App extends StatefulWidget {
     required this.auth,
     required this.api,
     required this.clock,
+    required this.database,
   });
 
   final AuthController auth;
   final Api api;
   final Clock clock;
+  final CreatorDatabase database;
 
   @override
   State<Day30App> createState() => _Day30AppState();

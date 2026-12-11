@@ -1,0 +1,187 @@
+import 'package:drift/drift.dart';
+
+import '../clock.dart';
+import 'database.dart';
+
+class NewShot {
+  const NewShot({
+    required this.title,
+    this.description,
+    this.targetDuration,
+    this.anchor,
+    this.motion,
+    this.place,
+    this.nudge,
+    this.reminderAt,
+  });
+
+  final String title;
+  final String? description;
+  final Duration? targetDuration;
+  final TimeAnchor? anchor;
+  final ShotMotion? motion;
+  final ShotPlace? place;
+  final String? nudge;
+  final DateTime? reminderAt;
+}
+
+class ChosenTake {
+  const ChosenTake({
+    required this.shot,
+    required this.take,
+    required this.asset,
+  });
+
+  final Shot shot;
+  final Take take;
+  final Asset asset;
+}
+
+/// Projects, their shot lists and the takes filmed for each shot.
+class ProjectsRepository {
+  ProjectsRepository(this._db, this._clock);
+
+  final AppDatabase _db;
+  final Clock _clock;
+
+  /// Creates a project with [shots] in the order given. Returns its id.
+  Future<int> create({
+    required String formatId,
+    required int formatVersion,
+    required String title,
+    String? idea,
+    String? script,
+    DateTime? shootDate,
+    required List<NewShot> shots,
+  }) => _db.transaction(() async {
+    final projectId = await _db
+        .into(_db.projects)
+        .insert(
+          ProjectsCompanion.insert(
+            formatId: formatId,
+            formatVersion: formatVersion,
+            title: title,
+            idea: Value(idea),
+            script: Value(script),
+            shootDate: Value(shootDate),
+            status: ProjectStatus.planning,
+            createdAt: _clock.now(),
+          ),
+        );
+    await _db.batch(
+      (batch) => batch.insertAll(_db.shots, [
+        for (final (position, shot) in shots.indexed)
+          ShotsCompanion.insert(
+            projectId: projectId,
+            position: position,
+            title: shot.title,
+            description: Value(shot.description),
+            targetDuration: Value(shot.targetDuration),
+            anchor: Value(shot.anchor),
+            motion: Value(shot.motion),
+            place: Value(shot.place),
+            nudge: Value(shot.nudge),
+            reminderAt: Value(shot.reminderAt),
+            status: ShotStatus.toDo,
+          ),
+      ]),
+    );
+    return projectId;
+  });
+
+  Future<List<Shot>> shots(int projectId) =>
+      (_db.select(_db.shots)
+            ..where((s) => s.projectId.equals(projectId))
+            ..orderBy([(s) => OrderingTerm.asc(s.position)]))
+          .get();
+
+  /// Puts the project's shots in the order of [shotIds], which must name
+  /// every one of them exactly once.
+  Future<void> reorderShots(int projectId, List<int> shotIds) =>
+      _db.transaction(() async {
+        final current = {for (final shot in await shots(projectId)) shot.id};
+        if (shotIds.length != current.length || !current.containsAll(shotIds)) {
+          throw ArgumentError.value(
+            shotIds,
+            'shotIds',
+            "isn't a reordering of project $projectId's shots",
+          );
+        }
+        for (final (position, id) in shotIds.indexed) {
+          await (_db.update(_db.shots)..where((s) => s.id.equals(id))).write(
+            ShotsCompanion(position: Value(position)),
+          );
+        }
+      });
+
+  /// Adds a take of [assetId] to the shot and marks the shot filmed. A shot's
+  /// first take is chosen, so a shot with one take needs no pick.
+  Future<int> addTake(int shotId, int assetId, {String? note}) =>
+      _db.transaction(() async {
+        final hasChosen =
+            await (_db.select(_db.takes)
+                  ..where((t) => t.shotId.equals(shotId) & t.chosen)
+                  ..limit(1))
+                .getSingleOrNull() !=
+            null;
+        final takeId = await _db
+            .into(_db.takes)
+            .insert(
+              TakesCompanion.insert(
+                shotId: shotId,
+                assetId: assetId,
+                chosen: Value(!hasChosen),
+                note: Value(note),
+                createdAt: _clock.now(),
+              ),
+            );
+        await (_db.update(_db.shots)..where((s) => s.id.equals(shotId))).write(
+          const ShotsCompanion(status: Value(ShotStatus.filmed)),
+        );
+        return takeId;
+      });
+
+  Future<List<Take>> takes(int shotId) =>
+      (_db.select(_db.takes)
+            ..where((t) => t.shotId.equals(shotId))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .get();
+
+  /// Makes [takeId] the one take chosen for its shot.
+  Future<void> chooseTake(int takeId) => _db.transaction(() async {
+    final take = await (_db.select(
+      _db.takes,
+    )..where((t) => t.id.equals(takeId))).getSingle();
+    await (_db.update(_db.takes)..where(
+          (t) => t.shotId.equals(take.shotId) & t.id.equals(takeId).not(),
+        ))
+        .write(const TakesCompanion(chosen: Value(false)));
+    await (_db.update(_db.takes)..where((t) => t.id.equals(takeId))).write(
+      const TakesCompanion(chosen: Value(true)),
+    );
+  });
+
+  /// The chosen take of each shot that has one, in shot order: what the
+  /// handoff sends to an editor.
+  Future<List<ChosenTake>> chosenTakes(int projectId) async {
+    final query =
+        _db.select(_db.shots).join([
+            innerJoin(
+              _db.takes,
+              _db.takes.shotId.equalsExp(_db.shots.id) & _db.takes.chosen,
+            ),
+            innerJoin(_db.assets, _db.assets.id.equalsExp(_db.takes.assetId)),
+          ])
+          ..where(_db.shots.projectId.equals(projectId))
+          ..orderBy([OrderingTerm.asc(_db.shots.position)]);
+    final rows = await query.get();
+    return [
+      for (final row in rows)
+        ChosenTake(
+          shot: row.readTable(_db.shots),
+          take: row.readTable(_db.takes),
+          asset: row.readTable(_db.assets),
+        ),
+    ];
+  }
+}

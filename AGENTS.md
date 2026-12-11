@@ -30,6 +30,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 - `cd workers/api && pnpm dev`: the API on :8787. Then `cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/api/v1`.
 - `cd workers/api && pnpm test && pnpm typecheck`; `pnpm types` after changing its `wrangler.jsonc`.
 - `cd apps/mobile && dart format . && flutter analyze && flutter test`. CI fails on unformatted Dart.
+- `cd apps/mobile && dart run build_runner build` after changing the tables in `lib/data/`. CI doesn't run codegen, so commit the generated `database.g.dart`. A schema change bumps `schemaVersion` in `lib/data/database.dart` and adds an `onUpgrade` step for it.
 - Run wrangler as `pnpm --filter <package> wrangler <args>`, never `npx wrangler`.
 
 ## How this repo works
@@ -38,6 +39,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 - **One API base.** Every route lives under `day30.build40for40.com/api/v1`. The app reads its base from `lib/config.dart`, which defaults to production and takes `--dart-define=API_BASE=...` for local dev.
 - **Every creator signs in.** The app uses the shared WorkOS AuthKit application's production client as a public client: hosted AuthKit in the system browser with PKCE, so no secret ships, and tokens in the Keychain or Keystore (`lib/auth/`, from Sous). WorkOS sends the browser back to `day30://auth/callback`, which is on the production client's redirect URIs. The Worker checks the access token against WorkOS's JWKS with `jose` (`src/workos.ts`) and uses its `sub`, the WorkOS user id, as the creator's id, so key anything per creator by it. Every route but sign-in needs the token.
 - **Tests never reach the network.** The app's tests swap in `http`'s `MockClient`; the Worker's run in the Workers runtime through `@cloudflare/vitest-plugin`. App tests sit in `apps/mobile/test/`, mirroring `lib/`; Worker tests sit next to their source as `*.test.ts`.
+- **Each creator has their own database.** SQLite through drift, in a file named after their WorkOS user id, opened on sign-in and closed on sign-out (`lib/data/`, see [`ARCHITECTURE.md`](ARCHITECTURE.md)). The camera roll sits behind `CameraRoll` (`lib/data/camera_roll.dart`), so tests use `FakeCameraRoll` and `NativeDatabase.memory()` instead of a phone.
 - **The app's time comes from `lib/clock.dart`.** Never call `DateTime.now()` directly: the test panel (the bug icon, `lib/debug_panel.dart`) moves the clock ahead so timed things can be tried without waiting, and alarms booked with the phone go in at `clock.onPhone(...)`. `--dart-define=TEST_PANEL=false` leaves the panel out.
 - **App ID:** `com.build40for40.day30` on both platforms, a placeholder until the app has a name. Confirm it before any store submission.
 - **Real hardware is checked on a phone.** Anything using the mic, camera, sharing or background work can only be proven on a device, so say in the PR what was tried on which phone. Phone screenshots that show someone's account never get committed.

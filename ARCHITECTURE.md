@@ -42,14 +42,14 @@ flowchart LR
 
 ### Storage
 
-SQLite through [`drift`](https://pub.dev/packages/drift): typed tables, migrations, and queries that rebuild the UI when the data changes. Each signed-in creator gets their own database file, named after their WorkOS user id, so signing in as someone else on the same phone never mixes their data.
+SQLite through [`drift`](https://pub.dev/packages/drift): typed tables, migrations, and queries that rebuild the UI when the data changes. Each signed-in creator gets their own database file, named after their WorkOS user id, so signing in as someone else on the same phone never mixes their data. The file is `creators/<user id>.sqlite` in the app's support directory, opened on sign-in and closed on sign-out (`lib/data/creator_database.dart`). The tables are in `lib/data/tables.dart`, and the repositories beside them hold the queries the screens use.
 
 | Table | What it holds |
 | --- | --- |
 | `formats` | The formats the Worker served, with their version, cached so the app works offline. |
 | `projects` | One video: its format and format version, title, idea, script, shoot date and status (planning, shooting, ready, handed off). |
-| `shots` | A project's shot list in order: title, description, target duration, time anchor (hook, middle, ending), basket tags (static or motion, indoor or outdoor), reminder time and status (to do, filmed, skipped). |
-| `takes` | A shot's takes, each pointing at an asset, with the chosen take marked and an optional note. |
+| `shots` | A project's shot list in order: title, description, target duration, time anchor (hook, middle, ending), basket tags (static or motion, indoor or outdoor), reminder time with its nudge, and status (to do, filmed, skipped). |
+| `takes` | A shot's takes, each pointing at an asset, with the chosen take marked and an optional note. A shot has at most one chosen take, and its first take is chosen until the creator picks another. |
 | `assets` | A camera roll video we know about: its platform id, a fingerprint (creation time, duration, size, file name) and whether it can still be found. |
 | `folders`, `asset_folders` | Folders the creator sorts assets into, like a CapCut media library. Folders can nest. |
 | `tags`, `asset_tags` | Free labels on assets. |
@@ -64,7 +64,7 @@ The camera roll is the only place the videos live. [`photo_manager`](https://pub
 - **Filming in the app:** a new take is saved to the camera roll first and then recorded by id, so filmed and imported clips are handled the same way.
 - **Importing:** the creator picks from the camera roll, and we record the ids.
 - **Missing assets:** `AssetEntity.fromId` returns null when a video was deleted or access was narrowed. The asset is marked missing and its takes show it, rather than failing.
-- **Re-matching:** the Android id is likely to change after a backup restore or a move to a new phone. When an id stops resolving, the app tries to find the video again by its fingerprint.
+- **Re-matching:** the Android id is likely to change after a backup restore or a move to a new phone. When an id stops resolving, the app tries to find the video again by its fingerprint. It looks for videos taken within a second of it with about the same length, and takes the one whose whole fingerprint matches.
 - **iOS limited access:** with "selected photos only", the app can't see the rest of the library. We ask for full access and explain why.
 - **iCloud:** an original may only be in iCloud. Anything that needs the file (a handoff) downloads it first, with progress.
 - **Labels stay in the app.** Other apps never see our folders or tags. Camera roll albums are the one label that travels, which is why the handoff uses them.
@@ -130,6 +130,7 @@ We're skipping:
 ## To check on a real phone
 
 - `AssetEntity.fromId` still finds a take after the app restarts, and after the video is edited in Photos.
+- A video's file name and size come back the same after a restore, so re-matching by fingerprint finds it.
 - What iOS limited access lets us see, including takes the app saved itself.
 - Whether CapCut's media picker keeps an album's order, and whether CapCut takes several videos from the share sheet (on Android, `adb shell pm query-activities -a android.intent.action.SEND_MULTIPLE -t video/mp4` lists who does).
 - Whether TikTok keeps the order of videos shared to it.

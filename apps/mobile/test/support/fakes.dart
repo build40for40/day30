@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:day30/api.dart';
 import 'package:day30/auth/session_tokens.dart';
 import 'package:day30/auth/token_store.dart';
+import 'package:day30/data/camera_roll.dart';
+import 'package:day30/data/database.dart';
+import 'package:drift/native.dart';
 
 /// An unsigned JWT with just the claims the app reads. Never a real token.
 String fakeJwt({required DateTime expiresAt, String sub = 'user_fake01'}) {
@@ -72,4 +75,48 @@ class FakeTokenSource implements AccessTokenSource {
     wasRejected = true;
     signedIn = false;
   }
+}
+
+AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
+
+Future<void> addFormat(AppDatabase db, {String id = 'day-in-the-life'}) => db
+    .into(db.formats)
+    .insert(
+      FormatsCompanion.insert(
+        id: id,
+        version: 1,
+        name: 'Day in the life',
+        definition: '{}',
+        fetchedAt: DateTime.utc(2026, 12, 11),
+      ),
+    );
+
+CameraRollVideo fakeVideo(
+  String id, {
+  String fileName = 'IMG_0001.MOV',
+  int sizeBytes = 1000,
+}) => CameraRollVideo(
+  id: id,
+  fingerprint: Fingerprint(
+    takenAt: DateTime.utc(2026, 12, 11, 9, 30),
+    duration: const Duration(seconds: 4),
+    sizeBytes: sizeBytes,
+    fileName: fileName,
+  ),
+);
+
+/// A camera roll held in memory, standing in for photo_manager.
+class FakeCameraRoll implements CameraRoll {
+  final videos = <String, CameraRollVideo>{};
+
+  void add(CameraRollVideo video) => videos[video.id] = video;
+
+  @override
+  Future<CameraRollVideo?> find(String id) async => videos[id];
+
+  @override
+  Future<List<CameraRollVideo>> candidates(Fingerprint fingerprint) async => [
+    for (final video in videos.values)
+      if (video.fingerprint.takenAt == fingerprint.takenAt) video,
+  ];
 }
