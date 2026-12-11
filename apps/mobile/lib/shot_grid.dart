@@ -14,6 +14,7 @@ class ShotGrid extends StatefulWidget {
     required this.projectId,
     required this.template,
     this.onOpen,
+    this.onHandOff,
   });
 
   final ProjectsRepository projects;
@@ -22,6 +23,10 @@ class ShotGrid extends StatefulWidget {
 
   /// Called with the box the creator tapped. Null leaves the boxes inert.
   final ValueChanged<ShotBox>? onOpen;
+
+  /// Called from the hand off button, which only works once every box is
+  /// filled. Null leaves the button out.
+  final VoidCallback? onHandOff;
 
   @override
   State<ShotGrid> createState() => _ShotGridState();
@@ -72,6 +77,23 @@ class _ShotGridState extends State<ShotGrid> {
                   ),
               ],
             ),
+            if (widget.onHandOff != null) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const Key('hand-off'),
+                onPressed: next == -1 ? widget.onHandOff : null,
+                child: const Text('Hand off clips'),
+              ),
+              if (next != -1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Fill every box first.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+            ],
           ],
         );
       },

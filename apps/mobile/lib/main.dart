@@ -10,11 +10,21 @@ import 'auth/workos_client.dart';
 import 'clock.dart';
 import 'config.dart';
 import 'data/creator_database.dart';
+import 'data/database.dart';
 import 'data/formats_repository.dart';
+import 'data/media_repository.dart';
+import 'data/memories_repository.dart';
+import 'data/project_plan.dart';
+import 'data/shot_takes.dart';
 import 'data/projects_repository.dart';
 import 'data/test_fills.dart';
 import 'debug_panel.dart';
+import 'hand_off.dart';
+import 'phone.dart';
+import 'plan_screen.dart';
+import 'shot_box.dart';
 import 'shot_grid.dart';
+import 'take_picker.dart';
 import 'template_picker.dart';
 import 'templates.dart';
 import 'theme.dart';
@@ -51,12 +61,14 @@ class Day30App extends StatefulWidget {
     required this.api,
     required this.clock,
     required this.database,
+    this.phone = const Phone(),
   });
 
   final AuthController auth;
   final Api api;
   final Clock clock;
   final CreatorDatabase database;
+  final Phone phone;
 
   @override
   State<Day30App> createState() => _Day30AppState();
@@ -89,6 +101,7 @@ class _Day30AppState extends State<Day30App> {
             user: user,
             clock: widget.clock,
             database: widget.database,
+            phone: widget.phone,
           ),
           final SignedOut state => SignInScreen(
             auth: widget.auth,
@@ -192,6 +205,7 @@ class HomeScreen extends StatefulWidget {
     required this.user,
     required this.clock,
     required this.database,
+    this.phone = const Phone(),
   });
 
   final Api api;
@@ -199,26 +213,86 @@ class HomeScreen extends StatefulWidget {
   final AuthUser user;
   final Clock clock;
   final CreatorDatabase database;
+  final Phone phone;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+enum _Step { plan, grid, handOff }
+
 class _HomeScreenState extends State<HomeScreen> {
   ({int projectId, Template template})? _open;
+  _Step _step = _Step.grid;
 
-  /// Carries on with the template's unfinished project, or starts one.
+  /// Carries on with the template's unfinished project, or starts one and
+  /// asks for the day's plan first.
   Future<void> _pick(ProjectsRepository projects, Template template) async {
     final project = await projects.latestOpen(template.id);
     final projectId = project?.id ?? await projects.start(template);
     if (!mounted) return;
-    setState(() => _open = (projectId: projectId, template: template));
+    setState(() {
+      _open = (projectId: projectId, template: template);
+      _step = project == null ? _Step.plan : _Step.grid;
+    });
+  }
+
+  void _back() {
+    setState(() {
+      if (_step == _Step.handOff) {
+        _step = _Step.grid;
+      } else {
+        _open = null;
+      }
+    });
+  }
+
+  Future<void> _film(AppDatabase db, Shot shot) {
+    final phone = widget.phone;
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ShotBoxScreen(
+          shot: shot,
+          projects: ProjectsRepository(db, widget.clock),
+          media: MediaRepository(db, phone.cameraRoll, widget.clock),
+          camera: phone.camera(),
+          recents: phone.recents,
+          onFilled: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
+
+  /// An empty box or one with a single clip opens the camera. A box with
+  /// several takes opens the picker.
+  void _openBox(AppDatabase db, Template template, ShotBox box) {
+    if (box.takes < 2) {
+      _film(db, box.shot);
+      return;
+    }
+    final phone = widget.phone;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => TakePickerScreen(
+          projects: ProjectsRepository(db, widget.clock),
+          media: MediaRepository(db, phone.cameraRoll, widget.clock),
+          shotTakes: ShotTakes(db),
+          thumbnails: phone.thumbnails,
+          shotId: box.shot.id,
+          flavour: box.shot.anchor == TimeAnchor.hook
+              ? Flavour.strawberry
+              : Flavour.named(template.flavour),
+          onAddTake: () => _film(db, box.shot),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final db = widget.database.current;
     final open = _open;
+    final phone = widget.phone;
     final projects = db == null ? null : ProjectsRepository(db, widget.clock);
     final fills = db == null || projects == null
         ? null
@@ -226,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return PopScope(
       canPop: open == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _open = null);
+        if (!didPop) _back();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -234,15 +308,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ? null
               : IconButton(
                   key: const Key('back-to-templates'),
-                  tooltip: 'Templates',
+                  tooltip: _step == _Step.handOff ? 'Shot grid' : 'Templates',
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => setState(() => _open = null),
+                  onPressed: _back,
                 ),
           actions: [
             DebugButton(
               clock: widget.clock,
               tools: [
-                if (open != null && fills != null) ...[
+                if (open != null && fills != null && _step == _Step.grid) ...[
                   (
                     label: 'Fill the next box',
                     run: () => fills.fillNext(open.projectId),
@@ -275,12 +349,40 @@ class _HomeScreenState extends State<HomeScreen> {
                         formats: FormatsRepository(db, widget.clock),
                         onPick: (template) => _pick(projects, template),
                       )
-                    : ShotGrid(
-                        key: ValueKey(open.projectId),
-                        projects: projects,
-                        projectId: open.projectId,
-                        template: open.template,
-                      ),
+                    : switch (_step) {
+                        _Step.plan => PlanScreen(
+                          key: ValueKey('plan-${open.projectId}'),
+                          template: open.template,
+                          speech: phone.speech(),
+                          memories: MemoriesRepository(db, widget.clock),
+                          onDone: (plan) async {
+                            await ProjectPlans(db).save(open.projectId, plan);
+                            if (mounted) setState(() => _step = _Step.grid);
+                          },
+                        ),
+                        _Step.grid => ShotGrid(
+                          key: ValueKey(open.projectId),
+                          projects: projects,
+                          projectId: open.projectId,
+                          template: open.template,
+                          onOpen: (box) => _openBox(db, open.template, box),
+                          onHandOff: () =>
+                              setState(() => _step = _Step.handOff),
+                        ),
+                        _Step.handOff => HandOffScreen(
+                          key: ValueKey('hand-off-${open.projectId}'),
+                          projects: projects,
+                          handOffs: HandOffProjects(db),
+                          media: MediaRepository(
+                            db,
+                            phone.cameraRoll,
+                            widget.clock,
+                          ),
+                          targets: phone.handOff,
+                          projectId: open.projectId,
+                          template: open.template,
+                        ),
+                      },
               ),
             ],
           ),
