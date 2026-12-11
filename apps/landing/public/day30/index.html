@@ -197,11 +197,13 @@
       }
       @media (min-width: 900px) {
         .hero { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy phone" "steps phone"; column-gap: 0; row-gap: var(--space-5); align-items: start; }
-        .copy, .steps { margin-left: max(var(--space-6), calc(50cqw - 560px + var(--space-4))); margin-right: var(--space-7); }
+        /* --gutter is the space between the window edge and the page's centred column. The copy sits inside it on the left, and the phone keeps the same distance on the right, while the collage still bleeds to the edge */
+        .hero { --gutter: max(var(--space-6), calc(50cqw - 560px + var(--space-4))); }
+        .copy, .steps { margin-left: var(--gutter); margin-right: var(--space-7); }
         .copy { align-self: end; padding-top: var(--space-7); }
         .steps { align-self: start; margin-bottom: var(--space-7); }
-        .stage { margin: 0; align-self: stretch; padding: 72px 48px 112px; }
-        .again-top { grid-area: phone; align-self: end; position: relative; z-index: 2; margin-bottom: 32px; }
+        .stage { margin: 0; align-self: stretch; padding: 72px var(--gutter) 112px 48px; }
+        .again-top { grid-area: phone; align-self: end; position: relative; z-index: 2; margin-bottom: 32px; margin-right: calc(var(--gutter) - 48px); }
       }
       @media (prefers-reduced-motion: reduce) {
         .cam .live { animation: none; }
