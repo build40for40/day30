@@ -174,10 +174,6 @@ class ProjectsRepository {
             ..orderBy([(s) => OrderingTerm.asc(s.position)]))
           .get();
 
-  Future<Project?> project(int id) => (_db.select(
-    _db.projects,
-  )..where((p) => p.id.equals(id))).getSingleOrNull();
-
   /// IDs of planned reminders for shots that still need filming.
   Stream<Set<int>> watchReminderShotIds() =>
       (_db.select(_db.shots)..where(
@@ -311,6 +307,10 @@ class ProjectsRepository {
         ),
     ];
   }
+
+  Future<Project> project(int projectId) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(projectId))).getSingle();
 }
 
 const _months = [

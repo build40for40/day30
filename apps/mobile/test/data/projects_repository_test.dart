@@ -202,4 +202,11 @@ void main() {
 
     expect((await projects.shots(id)).single.status, ShotStatus.toDo);
   });
+
+  test('reads a project by id', () async {
+    await project(['Hook']);
+    final id = await project(['Hook']);
+
+    expect((await projects.project(id)).id, id);
+  });
 }
