@@ -5,11 +5,59 @@
   "summary": "Show the thing while your voice tells the story.",
   "flavour": "matcha",
   "shots": [
-    { "title": "Hook: your best image", "description": "Open on the most striking thing you'll show.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor" },
-    { "title": "Wide shot of the place", "description": "Stand well back and pan slowly across where it all happens.", "seconds": 6, "anchor": "middle", "motion": "moving", "place": "outdoor" },
-    { "title": "Hands doing the thing", "description": "Frame just your hands and let them work.", "seconds": 8, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "Detail, close up", "description": "Glide slowly over the best detail, as close as it stays sharp.", "seconds": 8, "anchor": "middle", "motion": "moving", "place": "indoor" },
-    { "title": "The result", "description": "The finished thing, held steady in good light.", "seconds": 10, "anchor": "middle", "motion": "still", "place": "indoor" },
-    { "title": "You, reacting or using it", "description": "Take it outside and use it. Let your face say the rest.", "seconds": 10, "anchor": "ending", "motion": "moving", "place": "outdoor" }
+    {
+      "title": "Hook: your best image",
+      "description": "Open on the most striking thing you'll show.",
+      "seconds": 3,
+      "anchor": "hook",
+      "motion": "still",
+      "place": "indoor",
+      "angles": [
+        {
+          "label": "Closer",
+          "direction": "The same image, one step closer."
+        }
+      ]
+    },
+    {
+      "title": "Wide shot of the place",
+      "description": "Stand well back and pan slowly across where it all happens.",
+      "seconds": 6,
+      "anchor": "middle",
+      "motion": "moving",
+      "place": "outdoor"
+    },
+    {
+      "title": "Hands doing the thing",
+      "description": "Frame just your hands and let them work.",
+      "seconds": 8,
+      "anchor": "middle",
+      "motion": "still",
+      "place": "indoor"
+    },
+    {
+      "title": "Detail, close up",
+      "description": "Glide slowly over the best detail, as close as it stays sharp.",
+      "seconds": 8,
+      "anchor": "middle",
+      "motion": "moving",
+      "place": "indoor"
+    },
+    {
+      "title": "The result",
+      "description": "The finished thing, held steady in good light.",
+      "seconds": 10,
+      "anchor": "middle",
+      "motion": "still",
+      "place": "indoor"
+    },
+    {
+      "title": "You, reacting or using it",
+      "description": "Take it outside and use it. Let your face say the rest.",
+      "seconds": 10,
+      "anchor": "ending",
+      "motion": "moving",
+      "place": "outdoor"
+    }
   ]
 }

@@ -1,18 +1,18 @@
 {
   "id": "day-in-the-life",
-  "version": 2,
+  "version": 3,
   "name": "Day in the life",
   "summary": "Small moments from morning to night.",
   "flavour": "tangerine",
   "shots": [
-    { "title": "Hook: today's promise", "description": "Say what today is about, straight to camera.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "at": "07:30", "nudge": "Morning light's soft. Say today's promise first" },
-    { "title": "Morning ritual, hands only", "description": "Coffee, skincare or keys. Just your hands doing it.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor", "at": "08:00", "nudge": "Kettle's on. Catch your hands before the day starts" },
-    { "title": "Commute time-lapse", "description": "Prop the phone and let the journey rush past.", "seconds": 4, "anchor": "middle", "motion": "moving", "place": "outdoor", "at": "08:45", "nudge": "Heading out? Prop the phone and let it roll" },
-    { "title": "Sitting down to work", "description": "Bag down, laptop open, from the side.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor", "at": "09:30", "nudge": "Bag down, laptop open. Grab it from the side" },
-    { "title": "Lunch, top down", "description": "Phone flat above the plate, hands come into frame.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor", "at": "12:30", "nudge": "Lunch looks good. Top down before you tuck in" },
-    { "title": "Midday walk, feet only", "description": "Point the phone at your feet and keep walking.", "seconds": 3, "anchor": "middle", "motion": "moving", "place": "outdoor", "at": "13:15", "nudge": "Stretch your legs. Feet only, keep walking" },
-    { "title": "The thing you made, close up", "description": "Whatever today produced, as close as it stays sharp.", "seconds": 4, "anchor": "middle", "motion": "still", "place": "indoor", "at": "16:00", "nudge": "Made something today? Get in close" },
-    { "title": "Room emptying, time-lapse", "description": "Wide shot as the room clears out for the day.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor", "at": "17:30", "nudge": "Room's emptying. Go wide and let it run" },
-    { "title": "Sign-off, walking", "description": "One line to camera on your way out.", "seconds": 4, "anchor": "ending", "motion": "moving", "place": "outdoor", "at": "18:00", "nudge": "Heading home. One line to camera as you go" }
+    {"title": "Hook: today's promise", "description": "Say what today is about, straight to camera.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor", "angles": [{"label": "Shorter", "direction": "Say it again in half the words."}, {"label": "Walking", "direction": "Same line, walking towards the camera."}], "setup": ["Face the window, not away from it."], "at": "07:30", "nudge": "Morning light's soft. Say today's promise first"},
+    {"title": "Morning ritual, hands only", "description": "Coffee, skincare or keys. Just your hands doing it.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor", "at": "08:00", "nudge": "Kettle's on. Catch your hands before the day starts"},
+    {"title": "Commute time-lapse", "description": "Prop the phone and let the journey rush past.", "seconds": 4, "anchor": "middle", "motion": "moving", "place": "outdoor", "setup": ["Prop it, don't hold it.", "Lock focus before you start.", "Leave it running at least 10 minutes."], "prep": "Commute next. Bring something to prop the phone on.", "at": "08:45", "nudge": "Heading out? Prop the phone and let it roll"},
+    {"title": "Sitting down to work", "description": "Bag down, laptop open, from the side.", "seconds": 2, "anchor": "middle", "motion": "still", "place": "indoor", "at": "09:30", "nudge": "Bag down, laptop open. Grab it from the side"},
+    {"title": "Lunch, top down", "description": "Phone flat above the plate, hands come into frame.", "seconds": 3, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Close", "direction": "The first bite, right up close."}, {"label": "Wide", "direction": "The whole table, from where you sit."}], "setup": ["Phone flat, screen up, straight above the plate."], "prep": "Lunch soon. Grab a seat by the window.", "at": "12:30", "nudge": "Lunch looks good. Top down before you tuck in"},
+    {"title": "Midday walk, feet only", "description": "Point the phone at your feet and keep walking.", "seconds": 3, "anchor": "middle", "motion": "moving", "place": "outdoor", "setup": ["Elbows in, walk slower than feels normal."], "at": "13:15", "nudge": "Stretch your legs. Feet only, keep walking"},
+    {"title": "The thing you made, close up", "description": "Whatever today produced, as close as it stays sharp.", "seconds": 4, "anchor": "middle", "motion": "still", "place": "indoor", "angles": [{"label": "Wide", "direction": "You and the thing, so we see the scale."}, {"label": "Detail", "direction": "The one bit you're proudest of."}], "at": "16:00", "nudge": "Made something today? Get in close"},
+    {"title": "Room emptying, time-lapse", "description": "Wide shot as the room clears out for the day.", "seconds": 5, "anchor": "middle", "motion": "still", "place": "indoor", "setup": ["Prop it, don't hold it.", "Leave it running at least 20 minutes."], "at": "17:30", "nudge": "Room's emptying. Go wide and let it run"},
+    {"title": "Sign-off, walking", "description": "One line to camera on your way out.", "seconds": 4, "anchor": "ending", "motion": "moving", "place": "outdoor", "angles": [{"label": "Again", "direction": "Same line, one more time. Pick the best later."}], "at": "18:00", "nudge": "Heading home. One line to camera as you go"}
   ]
 }
