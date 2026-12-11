@@ -1,0 +1,206 @@
+{
+  "_about": "Shotlist's brand guidelines, from the brand brief interview on Day 30. Agents read this before building any UI or writing anything users see. The readable copy for people is the \"Brand guidelines: Matcha Run\" card on the day30 board; change both together.",
+  "version": "0.1",
+
+  "name": {
+    "app": "Shotlist",
+    "direction": "Matcha Run",
+    "note": "Shotlist is a working name. The app ID stays com.build40for40.day30 until the name is final."
+  },
+
+  "decider": "The creator. In the app they always make the final pick: asked for three shots, they come back with nine (backups and variations), so choosing feels like scrolling an Instagram grid or story, never a timeline.",
+
+  "frame": {
+    "who": "Creators with roughly 10k to 500k followers, still on a full time job, with no team",
+    "what": "An assistant director in your pocket: pick a proven format, get the day's shot list, get nudged to film each shot",
+    "where": "Their phone, out and about, one handed",
+    "when": "Through the day, in rushed moments (the coffee queue, the burrito counter) when there's no headspace to think \"I should film this\"",
+    "why": "They don't fail to shoot, they forget to, and they miss the B-roll",
+    "feeling": "Fun, light and effortless. Apple simple: seamless, easy, swift. Let's make creating fun again"
+  },
+
+  "idea": {
+    "metaphor": "A matcha run: the bright, easy errand you look forward to, with a shot list on the menu board",
+    "summary": "White does most of the work, like an Apple product page. Each format wears one food colour as a pale poster panel with deep type in the same hue, borrowed from the mood of Blank Street's posters. The app feels like a friend with a clipboard, not an editing suite.",
+    "never": [
+      "An editor: no timelines, no dark mode, no pro controls. That's CapCut and Premiere's job",
+      "Busy: more than one decision per screen adds to cognitive load, which is the thing we exist to remove",
+      "Hand drawn: no marker, scribbles or doodles",
+      "Colour as a flood: one poster panel per screen, the rest is white"
+    ]
+  },
+
+  "principles": {
+    "items": [
+      "One screen, one job: the next shot is always the biggest thing on screen",
+      "White does the work, colour is the treat: one poster panel per screen",
+      "Each format wears one flavour, the frame never changes",
+      "Deep type on pale colour, never bright text on white",
+      "Your takes, your pick: anything you choose between is a grid, like Instagram",
+      "Big enough for one thumb in a queue: 48px buttons, readable at a glance"
+    ]
+  },
+
+  "colour": {
+    "palette": {
+      "base": [
+        { "name": "White", "hex": "#FFFFFF", "use": "Every screen's background" },
+        { "name": "Mist", "hex": "#F5F5F5", "use": "Grouped sections, empty shot slots, pressed states" },
+        { "name": "Hairline", "hex": "#EDEDED", "use": "Borders on shot rows and inputs, dividers" }
+      ],
+      "anchor": [
+        { "name": "Clapper", "hex": "#111111", "use": "Body text, icons, primary buttons, the logo" },
+        { "name": "Graphite", "hex": "#6B6B6B", "use": "Secondary text, timestamps, durations" },
+        { "name": "Silver", "hex": "#A3A3A3", "use": "Disabled icons and placeholder lines only. Never text" }
+      ],
+      "accent": [
+        { "name": "Matcha", "hex": "#63B33E", "tint": "#E6F3DA", "ink": "#2E5B1A", "use": "Voice over" },
+        { "name": "Tangerine", "hex": "#FF8A2B", "tint": "#FFE6D1", "ink": "#A13F00", "use": "Day in the life" },
+        { "name": "Lilac", "hex": "#A98BEA", "tint": "#EFE8FD", "ink": "#5E43B0", "use": "Talking head" },
+        { "name": "Lemon", "hex": "#FFCF3A", "tint": "#FFF4CF", "ink": "#7A5D00", "use": "Nudges and reminders, in every format" },
+        { "name": "Strawberry", "hex": "#F4675A", "tint": "#FFE2DE", "ink": "#A3342B", "use": "The record button and the hook shot, in every format" }
+      ],
+      "howAccentsWork": "Every accent comes in three strengths. Pop (hex) is for small marks: ticks, progress bars, dots, the record button. Tint is for the poster panel and highlighted rows. Ink is the text colour on its own tint, and on white when a word needs the flavour."
+    },
+    "never": [
+      "Text in a pop colour. Pops fail contrast on white; use the ink",
+      "White text on a pop colour. Use Clapper",
+      "Two flavours in one poster panel, or a pop as a full screen background",
+      "A dark theme. Shotlist is light only"
+    ],
+    "proportions": { "base": 75, "anchor": 15, "accent": 10 },
+    "contrast": {
+      "pairs": [
+        { "text": "Clapper", "on": "White", "ratio": "18.9:1", "passes": "AA" },
+        { "text": "Clapper", "on": "Mist", "ratio": "17.3:1", "passes": "AA" },
+        { "text": "White", "on": "Clapper", "ratio": "18.9:1", "passes": "AA (primary button)" },
+        { "text": "Graphite", "on": "White", "ratio": "5.3:1", "passes": "AA" },
+        { "text": "Graphite", "on": "Mist", "ratio": "4.9:1", "passes": "AA" },
+        { "text": "Matcha ink", "on": "Matcha tint", "ratio": "6.9:1", "passes": "AA" },
+        { "text": "Tangerine ink", "on": "Tangerine tint", "ratio": "5.4:1", "passes": "AA" },
+        { "text": "Lilac ink", "on": "Lilac tint", "ratio": "6.1:1", "passes": "AA" },
+        { "text": "Lemon ink", "on": "Lemon tint", "ratio": "5.6:1", "passes": "AA" },
+        { "text": "Strawberry ink", "on": "Strawberry tint", "ratio": "5.6:1", "passes": "AA" },
+        { "text": "Matcha ink", "on": "White", "ratio": "8.0:1", "passes": "AA" },
+        { "text": "Tangerine ink", "on": "White", "ratio": "6.5:1", "passes": "AA" },
+        { "text": "Lilac ink", "on": "White", "ratio": "7.2:1", "passes": "AA" },
+        { "text": "Lemon ink", "on": "White", "ratio": "6.2:1", "passes": "AA" },
+        { "text": "Strawberry ink", "on": "White", "ratio": "6.8:1", "passes": "AA" },
+        { "text": "Clapper", "on": "Strawberry", "ratio": "6.2:1", "passes": "AA" },
+        { "text": "Clapper", "on": "Lemon", "ratio": "12.8:1", "passes": "AA" },
+        { "text": "White", "on": "Strawberry", "ratio": "3.0:1", "passes": "Icons and 19px bold only, never body text" }
+      ]
+    }
+  },
+
+  "typography": {
+    "faces": [
+      { "family": "Inter Tight", "weights": [800], "source": "Google Fonts", "use": "Poster titles only. Never body text" },
+      { "family": "Inter", "weights": [400, 500, 600], "source": "Google Fonts", "use": "Everything else" }
+    ],
+    "scale": [
+      { "role": "Poster title (format name, big moments)", "face": "Inter Tight", "weight": 800, "size": "34px", "lineHeight": 1.0, "case": "uppercase", "tracking": "-0.02em" },
+      { "role": "Screen title", "face": "Inter", "weight": 600, "size": "24px", "lineHeight": 1.2 },
+      { "role": "Shot name", "face": "Inter", "weight": 500, "size": "17px", "lineHeight": 1.3 },
+      { "role": "Body", "face": "Inter", "weight": 400, "size": "16px", "lineHeight": 1.5 },
+      { "role": "Meta (durations, times, counts)", "face": "Inter", "weight": 500, "size": "13px", "lineHeight": 1.3, "numerals": "tabular" },
+      { "role": "Button", "face": "Inter", "weight": 600, "size": "16px" }
+    ],
+    "rules": [
+      "Sans serif only, clean like Apple's",
+      "Caps belong to poster titles and nothing else",
+      "Durations and times use tabular numerals so lists line up",
+      "Inter is the nearest free match to Apple's SF and Blank Street's custom grotesk. Swap it if we license something better"
+    ]
+  },
+
+  "imagery": {
+    "rules": [
+      "Graphic, not drawn: flat shapes, clean edges, bold crops. No marker, scribbles or paint textures",
+      "Cut-out objects on a tint panel, like a product shot: the coffee cup, the burrito, the tripod, lit from the front with a soft shadow",
+      "The creator's own clips are the real imagery: square or 9:16 thumbnails in a tight grid, never filtered or tinted by us",
+      "Icons are simple and rounded, matching the type"
+    ],
+    "referenceOnly": ["Blank Street's posters and photography are mood only, never ours to use"]
+  },
+
+  "components": {
+    "shapes": "20px corners on poster panels and cards, 12px on shot rows and inputs, full pills for buttons and tags. No shadows anywhere except the floating record button.",
+    "items": [
+      { "name": "Primary button", "spec": "48px tall, full pill, Clapper with White text, Inter 16 Semibold. Pressed darkens to #000000, focus gets a 2px ring in the format's pop with a 2px White gap, disabled is Mist with Silver text" },
+      { "name": "Secondary button", "spec": "48px tall, full pill, White with a 1px Hairline border and Clapper text. Pressed fills Mist" },
+      { "name": "Record button", "spec": "72px circle in Strawberry inside a 4px White ring, the only thing that floats. Never carries text" },
+      { "name": "Poster panel", "spec": "Full width, 20px corners, the format's tint, poster title in its ink, a progress bar under it made of the pop (done) and White (to do)" },
+      { "name": "Shot row", "spec": "56px tall minimum, 12px corners, 1px Hairline border. A 24px circle on the left: outline in the format's pop when to do, filled with a White tick when done. Shot name in Clapper, duration in Graphite" },
+      { "name": "Hook row", "spec": "A shot row on Strawberry tint with Strawberry ink text, always first" },
+      { "name": "Nudge", "spec": "Lemon tint card, 12px corners, a bell icon and one or two lines in Lemon ink. Same words go in the push notification" },
+      { "name": "Take grid", "spec": "Three columns of 9:16 thumbnails with 4px gaps, like an Instagram grid. The picked take gets a 3px ring in the format's pop and a tick" },
+      { "name": "Input", "spec": "48px tall, 12px corners, 1px Hairline border, label above in Graphite. Focus turns the border Clapper" },
+      { "name": "Tag", "spec": "32px tall pill in a tint with its ink, Inter 13 Medium" },
+      { "name": "Icon", "spec": "24px, rounded line icons, 1.75px stroke, Clapper or an ink" }
+    ]
+  },
+
+  "layout": {
+    "spacing": [4, 8, 12, 16, 24, 32, 48],
+    "radii": { "pill": "999px", "panel": "20px", "row": "12px" },
+    "rules": [
+      "Phone first: every screen works at 390px wide, with 16px side margins",
+      "One poster panel per screen, at the top",
+      "The next action sits in the bottom third, where a thumb reaches",
+      "Never more than one primary button on a screen"
+    ]
+  },
+
+  "motion": {
+    "rules": [
+      "Quick and springy, like iOS: 200 to 300ms, ease out",
+      "Ticking a shot pops the circle and fills it, nothing more",
+      "No motion when the phone asks for reduced motion"
+    ]
+  },
+
+  "voice": {
+    "rules": [
+      "A friend with a clipboard: warm, quick and a little cheeky, never a manager",
+      "Say what to film and why now, in under ten words when it's a nudge",
+      "Talk like a creator: shots, takes, B-roll, hook. Never assets, content pieces or deliverables",
+      "Celebrate getting the shot, never nag about missing one",
+      "40 for 40 house rules: no corporate language, no dashes mid-sentence, times in UK time"
+    ],
+    "samples": [
+      "Coffee run in 10. Grab the steam before you sip",
+      "Window light's lovely right now. Tripod out",
+      "Hook's in the bag. 4 shots to go",
+      "Nine takes? Pick your favourite, we'll keep the rest",
+      "That's a wrap. Your day's ready to stitch"
+    ],
+    "status": "Draft samples, waiting for the creator's reaction"
+  },
+
+  "audiences": {
+    "views": ["Creators only. There's no admin or business view"]
+  },
+
+  "references": {
+    "liked": [
+      { "ref": "Blank Street (Wolff Olins)", "why": "Lots of white, pops of food colour (matcha, tangerine, lilac, lemon, strawberry), deep type in the same hue on pale panels. Fresh and fun without trying" },
+      { "ref": "Apple", "why": "Seamless, easy and swift. Clean sans serif, lots of space, nothing you have to learn" },
+      { "ref": "Instagram grid and stories", "why": "How creators already choose between takes" },
+      { "ref": "Duolingo, Finch, Partiful", "why": "A daily habit with nudges that feel fun, not like a to do app" }
+    ],
+    "disliked": [
+      { "ref": "CapCut and Premiere Pro", "why": "Dark, technical and full of features. The editor look is the opposite of a fun shot list" },
+      { "ref": "Marker and hand drawn styles", "why": "Wrong direction: the brand is graphic design, not a sketchbook" }
+    ]
+  },
+
+  "openQuestions": {
+    "items": [
+      "The name: Shotlist is a working name",
+      "The logo: none yet, the wordmark is Shotlist in Inter Tight 800 for now",
+      "Voice samples are drafts until the creator reacts to them",
+      "Whether a format's flavour should follow its sentiment (joy, surprise) instead of its type, once formats are defined"
+    ]
+  }
+}
