@@ -283,6 +283,10 @@ class ProjectsRepository {
         ),
     ];
   }
+
+  Future<Project> project(int projectId) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(projectId))).getSingle();
 }
 
 const _months = [

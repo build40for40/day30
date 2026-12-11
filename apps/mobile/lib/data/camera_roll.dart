@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:photo_manager/photo_manager.dart';
 
 /// What we keep to recognise a video when its platform id stops resolving.
@@ -45,6 +47,11 @@ abstract interface class CameraRoll {
   /// Videos that might be the one with [fingerprint]: taken around the same
   /// time with about the same length. The caller checks the whole fingerprint.
   Future<List<CameraRollVideo>> candidates(Fingerprint fingerprint);
+
+  /// The video's original file, downloaded first when only iCloud has it.
+  /// [onDownload] gets fractions from 0 to 1 while it downloads. Null when the
+  /// video is gone or can't be loaded.
+  Future<File?> file(String id, {void Function(double fraction)? onDownload});
 }
 
 class PhotoManagerCameraRoll implements CameraRoll {
@@ -86,6 +93,24 @@ class PhotoManagerCameraRoll implements CameraRoll {
       type: RequestType.video,
     );
     return Future.wait(assets.map(_video));
+  }
+
+  @override
+  Future<File?> file(
+    String id, {
+    void Function(double fraction)? onDownload,
+  }) async {
+    final asset = await AssetEntity.fromId(id);
+    if (asset == null) return null;
+    final handler = onDownload != null && Platform.isIOS
+        ? PMProgressHandler()
+        : null;
+    final progress = handler?.stream.listen((s) => onDownload!(s.progress));
+    try {
+      return await asset.loadFile(isOrigin: true, progressHandler: handler);
+    } finally {
+      await progress?.cancel();
+    }
   }
 
   static Future<CameraRollVideo> _video(AssetEntity asset) async =>
