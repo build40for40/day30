@@ -441,6 +441,7 @@ class _HomeScreenState extends State<HomeScreen> {
           media: MediaRepository(db, phone.cameraRoll, widget.clock),
           camera: phone.camera(),
           recents: phone.recents,
+          galleryImport: phone.galleryImport,
           onFilled: () => Navigator.of(context).pop(),
         ),
       ),

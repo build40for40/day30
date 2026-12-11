@@ -47,6 +47,10 @@ class VideoStitcher private constructor(
     private val main = Handler(Looper.getMainLooper())
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "stillVideo") {
+            stillVideo(call, result)
+            return
+        }
         if (call.method != "stitch") {
             result.notImplemented()
             return
@@ -67,9 +71,49 @@ class VideoStitcher private constructor(
         val composition = Composition.Builder(sequence)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             .build()
-        File(outputPath).delete()
-        Job(id, outputPath, result).start(composition)
+        startJob(id, outputPath, result, composition)
     }
+
+    private fun stillVideo(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path")
+        val outputPath = call.argument<String>("outputPath")
+        val duration = call.argument<Number>("durationMs")?.toLong()
+        if (path == null || outputPath == null || duration == null || duration <= 0) {
+            result.error("stitch_failed", "Invalid photo or duration", null)
+            return
+        }
+        val image = MediaItem.Builder()
+            .setUri(Uri.fromFile(File(path)))
+            .setImageDurationMs(duration)
+            .build()
+        val item = EditedMediaItem.Builder(image)
+            .setFrameRate(FRAME_RATE.toInt())
+            .setEffects(Effects(listOf(), listOf(portraitCrop())))
+            .build()
+        val composition = Composition.Builder(
+            EditedMediaItemSequence.withVideoFrom(listOf(item)),
+        ).build()
+        startJob(null, outputPath, result, composition)
+    }
+
+    private fun startJob(
+        id: Int?,
+        outputPath: String,
+        result: MethodChannel.Result,
+        composition: Composition,
+    ) {
+        File(outputPath).delete()
+        try {
+            Job(id, outputPath, result).start(composition)
+        } catch (error: RuntimeException) {
+            File(outputPath).delete()
+            result.error("stitch_failed", error.message ?: "The export failed", null)
+        }
+    }
+
+    private fun portraitCrop() = Presentation.createForWidthAndHeight(
+        WIDTH, HEIGHT, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
+    )
 
     private fun editedItem(path: String, seconds: Number?): EditedMediaItem {
         val clipping = MediaItem.ClippingConfiguration.Builder()
@@ -84,9 +128,7 @@ class VideoStitcher private constructor(
                     listOf(),
                     listOf(
                         FrameDropEffect.createDefaultFrameDropEffect(FRAME_RATE),
-                        Presentation.createForWidthAndHeight(
-                            WIDTH, HEIGHT, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
-                        ),
+                        portraitCrop(),
                     ),
                 ),
             )
@@ -94,7 +136,7 @@ class VideoStitcher private constructor(
     }
 
     private inner class Job(
-        private val id: Int,
+        private val id: Int?,
         private val outputPath: String,
         private val result: MethodChannel.Result,
     ) : Transformer.Listener, Runnable {
@@ -107,7 +149,7 @@ class VideoStitcher private constructor(
 
         fun start(composition: Composition) {
             transformer.start(composition, outputPath)
-            main.post(this)
+            if (id != null) main.post(this)
         }
 
         override fun run() {
@@ -134,7 +176,9 @@ class VideoStitcher private constructor(
         }
 
         private fun report(fraction: Double) {
-            channel.invokeMethod("progress", mapOf("id" to id, "fraction" to fraction))
+            if (id != null) {
+                channel.invokeMethod("progress", mapOf("id" to id, "fraction" to fraction))
+            }
         }
     }
 }

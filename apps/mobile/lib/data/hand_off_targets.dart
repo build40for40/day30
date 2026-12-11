@@ -214,7 +214,7 @@ class PhoneHandOffTargets implements HandOffTargets {
     await _needPhotos();
     final sharer = ShareVideo(
       cameraRoll: _cameraRoll,
-      stitcher: _stitcher ?? _sharedStitcher,
+      stitcher: _stitcher ?? MethodChannelVideoStitcher.shared,
       tempDir: _tempRoot,
       saver: _videoSaver,
       sharer: _videoSharer,
@@ -243,9 +243,6 @@ class PhoneHandOffTargets implements HandOffTargets {
     }
   }
 }
-
-/// One for the whole app, since it owns the channel's handler.
-final _sharedStitcher = MethodChannelVideoStitcher();
 
 /// Asks for the camera roll and says whether the app may read it. iOS
 /// limited access counts, and the album step then skips itself.

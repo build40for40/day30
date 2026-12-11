@@ -179,8 +179,14 @@
       .card img { position: absolute; right: 8px; bottom: -14px; width: 108px; transform: rotate(5deg); filter: drop-shadow(0 1px 0 rgb(17 17 17 / 0.12)); }
       .card:nth-child(2) img { transform: rotate(-4deg); }
 
-      .links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
-      footer { margin-top: var(--space-5); color: var(--graphite); font-size: var(--text-meta); }
+      /* The footer is 40 for 40, not Shotlist: a full width band of deep matcha, so it never reads as part of the app */
+      .foot { margin: var(--space-7) calc(50% - 50cqw) calc(-1 * var(--space-7)); padding: var(--space-7) max(var(--space-4), calc(50cqw - 560px + var(--space-4))); background: var(--matcha-ink); color: var(--matcha-tint); font-size: var(--text-meta); }
+      .foot p { margin: var(--space-5) 0 0; max-width: 72ch; }
+      .foot a:not(.btn) { color: var(--white); }
+      .foot .btn { background: transparent; color: var(--white); border-color: var(--white); }
+      .foot .btn.primary { background: var(--white); color: var(--matcha-ink); }
+      .foot a:focus-visible { outline-color: var(--white); box-shadow: none; }
+      .links { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
       @media (min-width: 720px) {
         main { padding-top: var(--space-5); }
@@ -293,13 +299,15 @@
         </div>
       </section>
 
-      <nav class="links" aria-label="Links">
-        <a class="btn primary" href="https://www.twitch.tv/40for40">Watch the build</a>
-        <a class="btn" href="https://github.com/build40for40/day30">Read the code</a>
-        <a class="btn" href="https://build40for40.com">All 40 days</a>
-      </nav>
+      <footer class="foot">
+        <nav class="links" aria-label="Links">
+          <a class="btn primary" href="https://www.twitch.tv/40for40">Watch the build</a>
+          <a class="btn" href="https://github.com/build40for40/day30">Read the code</a>
+          <a class="btn" href="https://build40for40.com">All 40 days</a>
+        </nav>
 
-      <footer>Built live on Day 30, a guest day with Ghita, Enterprise AI Expert. Open source under the <a href="https://github.com/build40for40/day30/blob/main/LICENSE">MIT licence</a>. Help yourself. The shots on this page are generated stand-ins, not anyone's real day.</footer>
+        <p>Built live on Day 30, a guest day with Ghita, Enterprise AI Expert. Open source under the <a href="https://github.com/build40for40/day30/blob/main/LICENSE">MIT licence</a>. Help yourself. The shots on this page are generated stand-ins, not anyone's real day.</p>
+      </footer>
     </main>
 
     <script>

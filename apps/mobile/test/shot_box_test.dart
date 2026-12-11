@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:day30/clock.dart';
 import 'package:day30/data/database.dart';
+import 'package:day30/data/gallery_import.dart';
 import 'package:day30/data/media_repository.dart';
 import 'package:day30/data/projects_repository.dart';
 import 'package:day30/data/recent_videos.dart';
@@ -40,6 +41,19 @@ class HandTimer implements Timer {
   int get tick => fired ? 1 : 0;
 }
 
+class TestGalleryImport implements GalleryImport {
+  final targets = <Duration?>[];
+  String? result;
+  Exception? error;
+
+  @override
+  Future<String?> pick(Duration? target) async {
+    targets.add(target);
+    if (error case final error?) throw error;
+    return result;
+  }
+}
+
 void main() {
   final clock = Clock(phone: () => DateTime.utc(2026, 12, 11, 12));
   final template = Template.fromJson(fakeFormatJson());
@@ -49,6 +63,7 @@ void main() {
   late MediaRepository media;
   late FakeShotCamera camera;
   late FakeRecentVideos recents;
+  late TestGalleryImport galleryImport;
   late List<HandTimer> timers;
   late List<Shot> shots;
   late int filled;
@@ -60,6 +75,7 @@ void main() {
     media = MediaRepository(db, cameraRoll, clock);
     camera = FakeShotCamera()..onSaved = (id) => cameraRoll.add(fakeVideo(id));
     recents = FakeRecentVideos();
+    galleryImport = TestGalleryImport();
     timers = [];
     filled = 0;
     await addFormat(db);
@@ -87,6 +103,7 @@ void main() {
           media: media,
           camera: camera,
           recents: recents,
+          galleryImport: galleryImport,
           onFilled: () => filled++,
           createTimer: (after, stop) {
             final timer = HandTimer(after, stop);
@@ -171,10 +188,12 @@ void main() {
 
     final first = tester.getRect(find.byKey(const Key('recent-video-roll-1')));
     final second = tester.getRect(find.byKey(const Key('recent-video-roll-2')));
+    final importTile = tester.getRect(find.byKey(const Key('import-media')));
     expect(first.width, 64);
     expect(first.width / first.height, closeTo(9 / 16, 0.001));
     expect(first.left, Brand.margin);
     expect(second.left - first.right, 8);
+    expect(importTile.left - second.right, 8);
     expect(second.top, first.top);
     expect(find.text('0:04'), findsOneWidget);
     expect(find.text('1:15'), findsOneWidget);
@@ -182,6 +201,52 @@ void main() {
       first.top,
       greaterThan(tester.getRect(find.byKey(const Key('record-button'))).top),
     );
+  });
+
+  testWidgets('imports media as a take when the gallery is empty', (
+    tester,
+  ) async {
+    cameraRoll.add(fakeVideo('imported'));
+    galleryImport.result = 'imported';
+    await showBox(tester);
+
+    await tester.tap(find.byTooltip('Import a photo or video'));
+    await settle(tester);
+
+    expect(galleryImport.targets, [shots.first.targetDuration]);
+    expect(filled, 1);
+    final takes = await tester.runAsync(
+      () => projects.chosenTakes(shots.first.projectId),
+    );
+    expect(takes?.single.asset.platformId, 'imported');
+  });
+
+  testWidgets('picker cancellation leaves the shot unchanged', (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byTooltip('Import a photo or video'));
+    await tester.pumpAndSettle();
+
+    expect(galleryImport.targets, hasLength(1));
+    expect(filled, 0);
+    expect(find.byKey(const Key('shot-box-status')), findsNothing);
+  });
+
+  testWidgets('offers a retry when the import fails', (tester) async {
+    galleryImport.error = const FormatException('bad file');
+    await showBox(tester);
+
+    final tile = find.byTooltip('Import a photo or video');
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't import that file"), findsOneWidget);
+    expect(filled, 0);
+
+    galleryImport.error = null;
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(galleryImport.targets, hasLength(2));
+    expect(find.textContaining("Couldn't import that file"), findsNothing);
   });
 
   testWidgets('tapping a camera roll video fills the box', (tester) async {
@@ -284,6 +349,7 @@ void main() {
     expect(find.byKey(const Key('camera-roll-denied')), findsOneWidget);
     expect(find.textContaining("can't see your camera roll"), findsOneWidget);
     expect(find.byKey(const Key('recent-video-roll-1')), findsNothing);
+    expect(find.byTooltip('Import a photo or video'), findsOneWidget);
     expect(find.byKey(const Key('record-button')), findsOneWidget);
 
     await tester.tap(find.text('Open settings'));

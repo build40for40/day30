@@ -1,4 +1,5 @@
 import 'data/camera_roll.dart';
+import 'data/gallery_import.dart';
 import 'data/hand_off_targets.dart';
 import 'data/recent_videos.dart';
 import 'data/shot_camera.dart';
@@ -11,6 +12,7 @@ class Phone {
   const Phone({
     this.cameraRoll = const PhotoManagerCameraRoll(),
     this.recents = const PhotoManagerRecentVideos(),
+    this.galleryImport = const PhoneGalleryImport(),
     this.thumbnails = const PhotoManagerTakeThumbnails(),
     this.handOff = const PhoneHandOffTargets(),
     this.camera = _camera,
@@ -19,6 +21,7 @@ class Phone {
 
   final CameraRoll cameraRoll;
   final RecentVideos recents;
+  final GalleryImport galleryImport;
   final TakeThumbnails thumbnails;
   final HandOffTargets handOff;
 
