@@ -88,6 +88,7 @@ Must means today's build fails without it. Should means build it once the musts 
 | 24 | Angle dots on the grid | Later | A box with angles shows one dot per angle, filled once that angle has a take. The summary bar still counts only the main take |
 | 25 | Takes labelled by angle | Later | On Pick a take, a take filmed from an angle chip shows that angle's label, and the label survives closing the app |
 | 26 | A Spare shots box for B-roll | Later | The grid ends with a Spare shots box of generic B-roll that never counts towards the summary bar or blocks hand off, and Export clips sends its clips after the main ones |
+| 27 | Import a photo or video from the phone | Must | A labelled + tile sits after the last item in the shot box’s gallery and is available when the gallery is empty. It opens the phone’s photo and video picker. The selected item fills the current shot or adds a take and stays available after reopening the app. A photo plays as a still for the shot’s target duration in Share video. Cancelling leaves the shot unchanged, and a failed import shows an error so the creator can retry. |
 
 Requirements 18 to 20 were added by Samira on 11 December, after the first two slices were built.
 
