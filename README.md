@@ -6,8 +6,8 @@ A 40 for 40 phone app, built with guest Ghita. Day 30 of [40 for 40](https://bui
 
 ```
 apps/landing/         the landing page at build40for40.com/day30/
-apps/mobile/          Flutter app: one screen that asks the Worker for a greeting, plus a test panel that moves the app's clock
-workers/api/          Worker at build40for40.com/day30/api: GET /day30/api/v1/greeting
+apps/mobile/          Flutter app: WorkOS sign-in, a home screen that checks the Worker knows who you are, plus a test panel that moves the app's clock
+workers/api/          Worker at day30.build40for40.com: GET /api/v1/me, for signed-in creators only
 scripts/              android-keystore.sh: makes the release keystore and sets its repo secrets
 ```
 
@@ -28,14 +28,14 @@ iOS builds need full Xcode (plus CocoaPods); Android builds need Android Studio 
 ```sh
 pnpm dev                                                                  # the landing page, at http://localhost:8787/day30/
 cd workers/api && pnpm dev                                                # the API, on :8787
-cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/day30/api/v1
+cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/api/v1
 ```
 
 - **iOS simulator:** `localhost` reaches the Mac.
 - **Android emulator:** use `10.0.2.2` instead of `localhost`.
 - **A real phone on the same Wi-Fi:** run `pnpm dev --ip 0.0.0.0` and use the Mac's LAN address.
 
-Without `API_BASE` the app talks to production.
+Without `API_BASE` the app talks to production. Sign-in always goes through the production WorkOS client, so a local API checks the same tokens.
 
 ## Deploy
 
