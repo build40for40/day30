@@ -283,6 +283,11 @@ class ProjectsRepository {
   Future<Project> project(int projectId) => (_db.select(
     _db.projects,
   )..where((p) => p.id.equals(projectId))).getSingle();
+
+  /// Deletes the project with its plan, shots and takes, so its template
+  /// starts afresh. The videos stay in the camera roll and in `assets`.
+  Future<void> abandon(int projectId) =>
+      (_db.delete(_db.projects)..where((p) => p.id.equals(projectId))).go();
 }
 
 const _months = [

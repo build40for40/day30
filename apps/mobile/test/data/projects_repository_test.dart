@@ -203,6 +203,20 @@ void main() {
     expect((await projects.shots(id)).single.status, ShotStatus.toDo);
   });
 
+  test('abandons a project down to its takes, keeping the videos', () async {
+    final keep = await project(['Hook']);
+    final id = await project(['Hook', 'Coffee']);
+    final [hook, _] = await projects.shots(id);
+    await projects.addTake(hook.id, await asset('ph-1'));
+
+    await projects.abandon(id);
+
+    expect((await projects.latestOpen('day-in-the-life'))!.id, keep);
+    expect(await projects.shots(id), isEmpty);
+    expect(await projects.takes(hook.id), isEmpty);
+    expect(await db.select(db.assets).get(), hasLength(1));
+  });
+
   test('reads a project by id', () async {
     await project(['Hook']);
     final id = await project(['Hook']);
