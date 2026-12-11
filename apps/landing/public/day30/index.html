@@ -174,6 +174,8 @@
       .card .cap { display: block; font: 800 28px/1 var(--font-poster); letter-spacing: -0.02em; text-transform: uppercase; }
       .card p { margin: var(--space-2) 0 0; font-weight: 500; }
       .card small { display: block; margin-top: var(--space-3); font-size: var(--text-meta); font-weight: 500; font-variant-numeric: tabular-nums; }
+      /* The mic's boom arm is cropped at the image's right edge, so pin that edge to the card's and let the arm run off it */
+      .card img.mic { right: 0; bottom: -10px; width: 128px; transform: none; }
       .card img { position: absolute; right: 8px; bottom: -14px; width: 108px; transform: rotate(5deg); filter: drop-shadow(0 1px 0 rgb(17 17 17 / 0.12)); }
       .card:nth-child(2) img { transform: rotate(-4deg); }
 
@@ -185,6 +187,7 @@
         .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .card { padding-right: var(--space-5); padding-bottom: 116px; }
         .card img { width: 112px; right: 18px; bottom: -10px; }
+        .card img.mic { width: 150px; right: 0; bottom: -12px; }
       }
       @media (min-width: 900px) {
         .hero { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy phone" "steps phone"; column-gap: 0; row-gap: var(--space-5); align-items: start; }
@@ -285,7 +288,7 @@
         <p class="lead">We're starting with three proven short video formats, each broken down into the shots it needs. The format does the directing, you do the filming.</p>
         <div class="cards">
           <article class="card flavour-tangerine"><span class="cap">Day in the life</span><p>Small moments from morning to night.</p><small>9 shots, about 30 seconds</small><img src="/day30/img/coffee-cup.png" alt="" width="240" height="360" loading="lazy"></article>
-          <article class="card flavour-matcha"><span class="cap">Voice over</span><p>B-roll to sit under your voice.</p><small>12 shots, about 36 seconds</small><img src="/day30/img/microphone.png" alt="" width="240" height="360" loading="lazy"></article>
+          <article class="card flavour-matcha"><span class="cap">Voice over</span><p>B-roll to sit under your voice.</p><small>12 shots, about 36 seconds</small><img class="mic" src="/day30/img/microphone.png" alt="" width="240" height="360" loading="lazy"></article>
           <article class="card flavour-lilac"><span class="cap">Talking head</span><p>Hook, the problem, lessons, sign-off.</p><small>9 shots, about 42 seconds</small><img src="/day30/img/phone-tripod.png" alt="" width="240" height="360" loading="lazy"></article>
         </div>
       </section>
