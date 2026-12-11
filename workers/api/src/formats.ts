@@ -9,6 +9,10 @@ export interface FormatShot {
   anchor: "hook" | "middle" | "ending";
   motion: "still" | "moving";
   place: "indoor" | "outdoor";
+  /** The time of day to film it, as 24 hour "HH:MM". Sets the shot's reminder. */
+  at?: string;
+  /** What the reminder says, in the brand's voice and under ten words. */
+  nudge?: string;
 }
 
 /** A template: a fixed, ordered list of shots. Bump `version` whenever its shots change, so apps know their cached copy is stale. */

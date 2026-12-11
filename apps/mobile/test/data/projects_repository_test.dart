@@ -145,6 +145,27 @@ void main() {
     expect(row.title, 'Day in the life, 11 Dec');
   });
 
+  test(
+    "starts each shot's reminder at its time today, passed or not",
+    () async {
+      // The clock in setUp reads noon UTC; the reminders are in phone time.
+      final today = DateTime.utc(2026, 12, 11, 12).toLocal();
+      final template = Template.fromJson(
+        fakeFormatJson(times: ['07:30', null, '23:59']),
+      );
+
+      final shots = await projects.shots(await projects.start(template));
+
+      expect(shots.map((s) => s.reminderAt), [
+        DateTime(today.year, today.month, today.day, 7, 30),
+        null,
+        DateTime(today.year, today.month, today.day, 23, 59),
+      ]);
+      expect(shots.first.nudge, startsWith("Morning light's soft"));
+      expect(shots[1].nudge, isNull);
+    },
+  );
+
   test('carries on with the newest project that is not handed off', () async {
     final first = await project(['Hook']);
     final second = await project(['Hook']);

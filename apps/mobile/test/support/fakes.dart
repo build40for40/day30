@@ -121,11 +121,14 @@ class FakeCameraRoll implements CameraRoll {
   ];
 }
 
-/// Day in the life as the Worker serves it, cut down to three shots.
+/// Day in the life as the Worker serves it, cut down to three shots. With
+/// [times], one time of day per shot (null for a shot without one), each
+/// with a nudge.
 Map<String, Object?> fakeFormatJson({
   String id = 'day-in-the-life',
   String name = 'Day in the life',
   int version = 1,
+  List<String?>? times,
 }) => {
   'id': id,
   'version': version,
@@ -140,6 +143,10 @@ Map<String, Object?> fakeFormatJson({
       'anchor': 'hook',
       'motion': 'still',
       'place': 'indoor',
+      if (times?[0] != null) ...{
+        'at': times![0],
+        'nudge': "Morning light's soft. Say today's promise first",
+      },
     },
     {
       'title': 'Commute time-lapse',
@@ -148,6 +155,10 @@ Map<String, Object?> fakeFormatJson({
       'anchor': 'middle',
       'motion': 'moving',
       'place': 'outdoor',
+      if (times?[1] != null) ...{
+        'at': times![1],
+        'nudge': "Heading out? Prop the phone and let it roll",
+      },
     },
     {
       'title': 'Sign-off, walking',
@@ -156,6 +167,10 @@ Map<String, Object?> fakeFormatJson({
       'anchor': 'ending',
       'motion': 'moving',
       'place': 'outdoor',
+      if (times?[2] != null) ...{
+        'at': times![2],
+        'nudge': "Heading home. One line to camera as you go",
+      },
     },
   ],
 };
