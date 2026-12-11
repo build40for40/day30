@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../clock.dart';
+import '../templates.dart';
 import 'database.dart';
 
 class NewShot {
@@ -35,6 +36,16 @@ class ChosenTake {
   final Shot shot;
   final Take take;
   final Asset asset;
+}
+
+/// One box of the shot grid: a shot and how many takes it holds.
+class ShotBox {
+  const ShotBox({required this.shot, required this.takes});
+
+  final Shot shot;
+  final int takes;
+
+  bool get filled => takes > 0;
 }
 
 /// Projects, their shot lists and the takes filmed for each shot.
@@ -89,6 +100,63 @@ class ProjectsRepository {
     return projectId;
   });
 
+  /// Starts a project from [template], one shot per template shot, titled
+  /// with today's date like "Day in the life, 11 Dec". The template must
+  /// already be saved in `formats`.
+  Future<int> start(Template template) => create(
+    formatId: template.id,
+    formatVersion: template.version,
+    title: '${template.name}, ${_shortDate(_clock.now())}',
+    shots: [
+      for (final shot in template.shots)
+        NewShot(
+          title: shot.title,
+          description: shot.description,
+          targetDuration: shot.duration,
+          anchor: shot.anchor,
+          motion: shot.motion,
+          place: shot.place,
+        ),
+    ],
+  );
+
+  /// The newest project of this format that hasn't been handed off, for
+  /// carrying on where the creator left off.
+  Future<Project?> latestOpen(String formatId) =>
+      (_db.select(_db.projects)
+            ..where(
+              (p) =>
+                  p.formatId.equals(formatId) &
+                  p.status.equalsValue(ProjectStatus.handedOff).not(),
+            )
+            ..orderBy([(p) => OrderingTerm.desc(p.id)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// The project's shot grid in order, sent again whenever a shot or one of
+  /// its takes changes.
+  Stream<List<ShotBox>> watchGrid(int projectId) {
+    final takes = _db.takes.id.count();
+    final query =
+        _db.select(_db.shots).join([
+            leftOuterJoin(
+              _db.takes,
+              _db.takes.shotId.equalsExp(_db.shots.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([takes])
+          ..where(_db.shots.projectId.equals(projectId))
+          ..groupBy([_db.shots.id])
+          ..orderBy([OrderingTerm.asc(_db.shots.position)]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          ShotBox(shot: row.readTable(_db.shots), takes: row.read(takes)!),
+      ],
+    );
+  }
+
   Future<List<Shot>> shots(int projectId) =>
       (_db.select(_db.shots)
             ..where((s) => s.projectId.equals(projectId))
@@ -141,6 +209,22 @@ class ProjectsRepository {
         return takeId;
       });
 
+  /// Removes a take. If it was the chosen one, the newest take left becomes
+  /// chosen; if it was the last, the shot goes back to to do.
+  Future<void> removeTake(int takeId) => _db.transaction(() async {
+    final take = await (_db.select(
+      _db.takes,
+    )..where((t) => t.id.equals(takeId))).getSingle();
+    await (_db.delete(_db.takes)..where((t) => t.id.equals(takeId))).go();
+    final left = await takes(take.shotId);
+    if (left.isEmpty) {
+      await (_db.update(_db.shots)..where((s) => s.id.equals(take.shotId)))
+          .write(const ShotsCompanion(status: Value(ShotStatus.toDo)));
+    } else if (take.chosen) {
+      await chooseTake(left.last.id);
+    }
+  });
+
   Future<List<Take>> takes(int shotId) =>
       (_db.select(_db.takes)
             ..where((t) => t.shotId.equals(shotId))
@@ -185,3 +269,20 @@ class ProjectsRepository {
     ];
   }
 }
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+String _shortDate(DateTime date) => '${date.day} ${_months[date.month - 1]}';

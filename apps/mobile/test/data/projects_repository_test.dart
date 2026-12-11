@@ -2,6 +2,8 @@ import 'package:day30/clock.dart';
 import 'package:day30/data/database.dart';
 import 'package:day30/data/media_repository.dart';
 import 'package:day30/data/projects_repository.dart';
+import 'package:day30/templates.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -123,5 +125,81 @@ void main() {
       ('Commute', 'ph-commute'),
       ('Hook', 'ph-hook-2'),
     ]);
+  });
+
+  test('starts a project from a template, titled with the date', () async {
+    final template = Template.fromJson(fakeFormatJson());
+
+    final id = await projects.start(template);
+
+    final shots = await projects.shots(id);
+    expect(shots.map((s) => s.title), [
+      "Hook: today's promise",
+      'Commute time-lapse',
+      'Sign-off, walking',
+    ]);
+    expect(shots.first.targetDuration, const Duration(seconds: 3));
+    expect(shots.first.anchor, TimeAnchor.hook);
+    final row = await projects.latestOpen('day-in-the-life');
+    expect(row!.id, id);
+    expect(row.title, 'Day in the life, 11 Dec');
+  });
+
+  test('carries on with the newest project that is not handed off', () async {
+    final first = await project(['Hook']);
+    final second = await project(['Hook']);
+    expect((await projects.latestOpen('day-in-the-life'))!.id, second);
+
+    await (db.update(db.projects)..where((p) => p.id.equals(second))).write(
+      const ProjectsCompanion(status: Value(ProjectStatus.handedOff)),
+    );
+
+    expect((await projects.latestOpen('day-in-the-life'))!.id, first);
+    expect(await projects.latestOpen('voice-over'), isNull);
+  });
+
+  test('watches the grid fill and empty', () async {
+    final id = await project(['Hook', 'Coffee']);
+    final grids = <List<int>>[];
+    final watching = projects
+        .watchGrid(id)
+        .listen((grid) => grids.add([for (final box in grid) box.takes]));
+    final coffee = (await projects.shots(id)).last;
+
+    await pumpEventQueue();
+    final take = await projects.addTake(coffee.id, await asset('a'));
+    await pumpEventQueue();
+    await projects.addTake(coffee.id, await asset('b'));
+    await pumpEventQueue();
+    await projects.removeTake(take);
+    await pumpEventQueue();
+    await watching.cancel();
+
+    expect(grids.first, [0, 0]);
+    expect(grids, contains(equals([0, 2])));
+    expect(grids.last, [0, 1]);
+  });
+
+  test('removing the chosen take chooses the newest one left', () async {
+    final id = await project(['Hook']);
+    final shot = (await projects.shots(id)).single;
+    final first = await projects.addTake(shot.id, await asset('a'));
+    await projects.addTake(shot.id, await asset('b'));
+    final third = await projects.addTake(shot.id, await asset('c'));
+
+    await projects.removeTake(first);
+
+    final left = await projects.takes(shot.id);
+    expect(left.where((t) => t.chosen).single.id, third);
+  });
+
+  test('removing the last take puts the shot back to do', () async {
+    final id = await project(['Hook']);
+    final shot = (await projects.shots(id)).single;
+    final take = await projects.addTake(shot.id, await asset('a'));
+
+    await projects.removeTake(take);
+
+    expect((await projects.shots(id)).single.status, ShotStatus.toDo);
   });
 }

@@ -11,8 +11,12 @@ import 'clock.dart';
 import 'config.dart';
 import 'data/creator_database.dart';
 import 'data/formats_repository.dart';
+import 'data/projects_repository.dart';
+import 'data/test_fills.dart';
 import 'debug_panel.dart';
+import 'shot_grid.dart';
 import 'template_picker.dart';
+import 'templates.dart';
 import 'theme.dart';
 
 void main() {
@@ -79,6 +83,7 @@ class _Day30AppState extends State<Day30App> {
             body: Center(child: CircularProgressIndicator()),
           ),
           SignedIn(:final user) => HomeScreen(
+            key: ValueKey(user.id),
             api: widget.api,
             auth: widget.auth,
             user: user,
@@ -177,8 +182,9 @@ class SignInScreen extends StatelessWidget {
   };
 }
 
-/// Home for a signed-in creator: the template picker.
-class HomeScreen extends StatelessWidget {
+/// Home for a signed-in creator: the template picker, or the shot grid of
+/// the project they opened from it.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.api,
@@ -195,34 +201,89 @@ class HomeScreen extends StatelessWidget {
   final CreatorDatabase database;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  ({int projectId, Template template})? _open;
+
+  /// Carries on with the template's unfinished project, or starts one.
+  Future<void> _pick(ProjectsRepository projects, Template template) async {
+    final project = await projects.latestOpen(template.id);
+    final projectId = project?.id ?? await projects.start(template);
+    if (!mounted) return;
+    setState(() => _open = (projectId: projectId, template: template));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final db = database.current;
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          DebugButton(clock: clock),
-          IconButton(
-            key: const Key('sign-out'),
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: auth.signOut,
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            TestClockBanner(clock: clock),
-            Expanded(
-              child: db == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : TemplatePicker(
-                      key: ValueKey(user.id),
-                      api: api,
-                      formats: FormatsRepository(db, clock),
-                    ),
+    final db = widget.database.current;
+    final open = _open;
+    final projects = db == null ? null : ProjectsRepository(db, widget.clock);
+    final fills = db == null || projects == null
+        ? null
+        : TestFills(db, projects, widget.clock.now);
+    return PopScope(
+      canPop: open == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _open = null);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: open == null
+              ? null
+              : IconButton(
+                  key: const Key('back-to-templates'),
+                  tooltip: 'Templates',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => setState(() => _open = null),
+                ),
+          actions: [
+            DebugButton(
+              clock: widget.clock,
+              tools: [
+                if (open != null && fills != null) ...[
+                  (
+                    label: 'Fill the next box',
+                    run: () => fills.fillNext(open.projectId),
+                  ),
+                  (
+                    label: 'Empty the last box',
+                    run: () => fills.emptyLast(open.projectId),
+                  ),
+                ],
+              ],
+            ),
+            IconButton(
+              key: const Key('sign-out'),
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout),
+              onPressed: widget.auth.signOut,
             ),
           ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              TestClockBanner(clock: widget.clock),
+              Expanded(
+                child: db == null || projects == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : open == null
+                    ? TemplatePicker(
+                        api: widget.api,
+                        formats: FormatsRepository(db, widget.clock),
+                        onPick: (template) => _pick(projects, template),
+                      )
+                    : ShotGrid(
+                        key: ValueKey(open.projectId),
+                        projects: projects,
+                        projectId: open.projectId,
+                        template: open.template,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
