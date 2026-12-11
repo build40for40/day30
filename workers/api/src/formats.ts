@@ -7,6 +7,20 @@ export interface FormatShot {
   anchor: "hook" | "middle" | "ending";
   motion: "still" | "moving";
   place: "indoor" | "outdoor";
+  /** Optional extra angles of the same moment, offered after the main take lands. Never needed to fill the shot. */
+  angles?: FormatAngle[];
+  /** One or two lines shown in the shot box before recording, for shots that are easy to get wrong. */
+  setup?: string[];
+  /** Advice that only helps before the creator gets there, sent with the shot's reminder. */
+  prep?: string;
+}
+
+/** Coverage: another angle on a shot, so the edit has options. */
+export interface FormatAngle {
+  /** One or two words, shown on the chip and on the take ("Close", "Wide", "Shorter"). */
+  label: string;
+  /** One line a stranger could follow. */
+  direction: string;
 }
 
 /** A template: a fixed, ordered list of shots. Bump `version` whenever its shots change, so apps know their cached copy is stale. */
