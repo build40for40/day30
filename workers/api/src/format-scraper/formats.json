@@ -1,0 +1,37 @@
+{
+  "talking-head": {
+    "guide": "Choose for one clear answer, opinion or teachable distinction. Open on the speaker and the claim, use a concrete example or prop, then land a line the viewer can repeat. A closer take or a proof cutaway earns its place when the explanation changes.",
+    "references": [
+      { "id": "T01", "title": "The three-question rule", "url": "https://www.instagram.com/reel/DVen8BooN6V/", "technique": "A tight selfie moves straight to a usable answer." },
+      { "id": "T02", "title": "Fixing a generic dashboard", "url": "https://www.instagram.com/reel/DfqWmHCmU9p/", "technique": "Keep the speaker present while the evidence changes on screen." }
+    ]
+  },
+  "day-in-the-life": {
+    "guide": "Choose for a real day, shift or outing. Show the stake or destination first, then jump back to the first checkpoint. Follow actions and one real constraint to a visible outcome or honest milestone. Only use clock times the creator supplies. For a day still ahead use sequence cues and shots they can reliably get.",
+    "references": [
+      { "id": "D01", "title": "The teacher’s 3–7 before the 9–5", "url": "https://www.instagram.com/reel/Df3D8sKy7lx/", "technique": "Cold open in the classroom, then follow the morning back to it." },
+      { "id": "D02", "title": "A shift in a New York diner", "url": "https://www.instagram.com/reel/DfqDa3OBab9/", "technique": "Make hands, stations and the finished order carry the sequence." }
+    ]
+  },
+  "day-in-the-life-talking-head": {
+    "guide": "Choose when a real day proves a point the creator can say on camera. Open on the speaker with the stakes, leave for at least two lived-in scenes, and return to the speaker with what changed. The scenes should answer the same question the speaker opens.",
+    "references": [
+      { "id": "D06", "title": "An Everglades researcher’s day", "url": "https://www.instagram.com/reel/DeKKrnwOYEO/", "technique": "Introduce the role to camera from inside the real setting." },
+      { "id": "P24", "title": "What a stranger asked in a car park", "url": "https://www.instagram.com/reel/DWRzXOkjLFg/", "technique": "Use a real exchange to show what the creator does." }
+    ]
+  },
+  "voiceover": {
+    "guide": "Choose when a process, comparison or demo does the showing. Open with a glimpse of the result or the odd thing. Follow the starting state, visible changes and finished proof. Write narration over the action and leave space for a real sound or a clear reveal.",
+    "references": [
+      { "id": "V03", "title": "Restoring a bowling alley", "url": "https://www.instagram.com/reel/DadSlv5SMn1/", "technique": "Let each cut expose a different stage of a physical change." },
+      { "id": "V18", "title": "A bench leg made of stone", "url": "https://www.instagram.com/reel/DcEg7OZh_ZI/", "technique": "Show the result early and leave the method open." }
+    ]
+  },
+  "personal-brand": {
+    "guide": "Choose when a real decision or turning point says something about the creator. Begin with the choice or tension, show one lived scene or artifact, then explain what changed and what the creator does now. A plan can ask for a personal detail without inventing one.",
+    "references": [
+      { "id": "P02", "title": "Meeting Michelle again", "url": "https://www.instagram.com/reel/DKr1XLvRFre/", "technique": "Give the backstory a real room and small actions." },
+      { "id": "P23", "title": "The $3,000 train car", "url": "https://www.instagram.com/reel/DbMM25Gyw7L/", "technique": "Show what a personal decision became before explaining how." }
+    ]
+  }
+}
