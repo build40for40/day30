@@ -129,7 +129,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('template-day-in-the-life')));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 3 shots done'), findsOneWidget);
+    expect(find.text('0 of 3 shots'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('test-panel')));
     await tester.pumpAndSettle();
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3 shots done'), findsOneWidget);
+    expect(find.text('1 of 3 shots'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('back-to-templates')));
     await tester.pumpAndSettle();
@@ -145,7 +145,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('template-day-in-the-life')));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3 shots done'), findsOneWidget);
+    expect(find.text('1 of 3 shots'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));

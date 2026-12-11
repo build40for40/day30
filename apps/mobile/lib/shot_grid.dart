@@ -13,11 +13,15 @@ class ShotGrid extends StatefulWidget {
     required this.projects,
     required this.projectId,
     required this.template,
+    this.onOpen,
   });
 
   final ProjectsRepository projects;
   final int projectId;
   final Template template;
+
+  /// Called with the box the creator tapped. Null leaves the boxes inert.
+  final ValueChanged<ShotBox>? onOpen;
 
   @override
   State<ShotGrid> createState() => _ShotGridState();
@@ -38,6 +42,7 @@ class _ShotGridState extends State<ShotGrid> {
         if (boxes == null) {
           return const Center(child: CircularProgressIndicator());
         }
+        final next = boxes.indexWhere((box) => !box.filled);
         return ListView(
           padding: const EdgeInsets.fromLTRB(Brand.margin, 8, Brand.margin, 32),
           children: [
@@ -51,12 +56,20 @@ class _ShotGridState extends State<ShotGrid> {
               crossAxisCount: 3,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 0.78,
+              childAspectRatio: 4 / 5,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: [
                 for (final (index, box) in boxes.indexed)
-                  ShotBoxTile(number: index + 1, box: box, flavour: flavour),
+                  ShotBoxTile(
+                    number: index + 1,
+                    box: box,
+                    flavour: flavour,
+                    next: index == next,
+                    onTap: widget.onOpen == null
+                        ? null
+                        : () => widget.onOpen!(box),
+                  ),
               ],
             ),
           ],
@@ -105,11 +118,30 @@ class SummaryBar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          Semantics(
+            label: '$done of ${boxes.length} shots',
+            child: Row(
+              spacing: 4,
+              children: [
+                for (final box in boxes)
+                  Expanded(
+                    child: Container(
+                      height: 6,
+                      decoration: ShapeDecoration(
+                        color: box.filled ? flavour.pop : Brand.white,
+                        shape: const StadiumBorder(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$done of ${boxes.length} shots done',
+                '$done of ${boxes.length} shots',
                 key: const Key('shots-done'),
                 style: meta,
               ),
@@ -120,25 +152,6 @@ class SummaryBar extends StatelessWidget {
                 style: meta,
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Semantics(
-            label: '$done of ${boxes.length} shots done',
-            child: Row(
-              spacing: 4,
-              children: [
-                for (final box in boxes)
-                  Expanded(
-                    child: Container(
-                      height: 8,
-                      decoration: ShapeDecoration(
-                        color: box.filled ? flavour.pop : Brand.white,
-                        shape: const StadiumBorder(),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
           ),
         ],
       ),
@@ -151,92 +164,116 @@ class SummaryBar extends StatelessWidget {
   );
 }
 
-/// One box of the grid. An empty box sits on Mist with a ring; a filled one
-/// is White with a tick. The hook wears Strawberry in every template.
+/// One box of the grid, as `brand.json` draws it. Empty is White with a
+/// dashed border, the next one to film has a solid border and a Next tag,
+/// and a filled one takes the template's tint. The hook wears Strawberry in
+/// every template.
 class ShotBoxTile extends StatelessWidget {
   const ShotBoxTile({
     super.key,
     required this.number,
     required this.box,
     required this.flavour,
+    this.next = false,
+    this.onTap,
   });
 
   final int number;
   final ShotBox box;
   final Flavour flavour;
 
+  /// Whether this is the first box still to film.
+  final bool next;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final shot = box.shot;
     final hook = shot.anchor == TimeAnchor.hook;
-    final ink = hook ? Flavour.strawberry.ink : flavour.ink;
-    final background = hook
-        ? Flavour.strawberry.tint
-        : box.filled
-        ? Brand.white
-        : Brand.mist;
+    final wears = hook ? Flavour.strawberry : flavour;
+    final coloured = hook || box.filled;
+    final ink = coloured ? wears.ink : Brand.clapper;
     final meta = text.labelMedium?.copyWith(
-      color: hook ? Flavour.strawberry.ink : Brand.graphite,
+      color: coloured ? wears.ink : Brand.graphite,
     );
     final seconds = shot.targetDuration?.inSeconds;
+    final radius = BorderRadius.circular(Brand.rowRadius);
     return Semantics(
       container: true,
+      button: onTap != null,
       label:
           'Shot $number, ${shot.title}, '
-          '${seconds == null ? '' : '$seconds seconds, '}${takesLabel(box.takes)}',
+          '${seconds == null ? '' : '$seconds seconds, '}'
+          '${takesLabel(box.takes)}${next ? ', next to film' : ''}',
       excludeSemantics: true,
-      child: Container(
-        key: Key('shot-box-$number'),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(Brand.rowRadius),
-          border: Border.all(color: box.filled ? ink : Brand.hairline),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _Mark(filled: box.filled, ink: ink),
-                const SizedBox(width: 6),
-                Text('$number', style: meta?.copyWith(color: ink)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: Text(
-                shot.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.3,
-                  fontWeight: FontWeight.w500,
-                  color: hook ? Flavour.strawberry.ink : Brand.clapper,
-                ),
+      child: CustomPaint(
+        foregroundPainter: box.filled
+            ? null
+            : next
+            ? _Border(color: wears.ink, width: 2, radius: Brand.rowRadius)
+            : _Border(
+                color: hook ? wears.ink : Brand.graphite,
+                width: 1.5,
+                radius: Brand.rowRadius,
+                dashed: true,
+              ),
+        child: Material(
+          key: Key('shot-box-$number'),
+          color: coloured ? wears.tint : Brand.white,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('$number', style: meta?.copyWith(color: ink)),
+                      const Spacer(),
+                      if (box.filled)
+                        _Tick(ink: wears.ink)
+                      else if (next)
+                        _NextTag(flavour: wears),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Text(
+                      shot.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(seconds == null ? '' : '${seconds}s', style: meta),
+                      Text(takesLabel(box.takes), style: meta),
+                    ],
+                  ),
+                ],
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(seconds == null ? '' : '${seconds}s', style: meta),
-                Text(takesLabel(box.takes), style: meta),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The brand's shot circle: a ring when to do, filled with a tick when done.
-class _Mark extends StatelessWidget {
-  const _Mark({required this.filled, required this.ink});
+class _Tick extends StatelessWidget {
+  const _Tick({required this.ink});
 
-  final bool filled;
   final Color ink;
 
   @override
@@ -244,16 +281,84 @@ class _Mark extends StatelessWidget {
     return Container(
       width: 20,
       height: 20,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: filled ? ink : null,
-        border: Border.all(color: ink, width: 2),
-      ),
-      child: filled
-          ? const Icon(Icons.check_rounded, size: 14, color: Brand.white)
-          : null,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+      child: const Icon(Icons.check_rounded, size: 14, color: Brand.white),
     );
   }
+}
+
+class _NextTag extends StatelessWidget {
+  const _NextTag({required this.flavour});
+
+  final Flavour flavour;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(
+        color: flavour.tint,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(
+        'Next',
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+          color: flavour.ink,
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded border drawn inside the box's edge, solid or dashed.
+class _Border extends CustomPainter {
+  const _Border({
+    required this.color,
+    required this.width,
+    required this.radius,
+    this.dashed = false,
+  });
+
+  final Color color;
+  final double width;
+  final double radius;
+  final bool dashed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(width / 2),
+          Radius.circular(radius - width / 2),
+        ),
+      );
+    if (!dashed) {
+      canvas.drawPath(outline, paint);
+      return;
+    }
+    const dash = 5.0;
+    const gap = 4.0;
+    for (final metric in outline.computeMetrics()) {
+      for (var at = 0.0; at < metric.length; at += dash + gap) {
+        canvas.drawPath(metric.extractPath(at, at + dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Border old) =>
+      old.color != color ||
+      old.width != width ||
+      old.radius != radius ||
+      old.dashed != dashed;
 }
 
 /// "Empty", "1 clip" or "3 takes".

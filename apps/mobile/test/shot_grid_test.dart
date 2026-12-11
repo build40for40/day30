@@ -57,9 +57,10 @@ void main() {
     await showGrid(tester);
 
     expect(find.text('DAY IN THE LIFE'), findsOneWidget);
-    expect(shown(tester, 'shots-done'), '0 of 3 shots done');
+    expect(shown(tester, 'shots-done'), '0 of 3 shots');
     expect(shown(tester, 'seconds-done'), '0s of 11s');
     expect(find.text('Empty'), findsNWidgets(3));
+    expect(find.text('Next'), findsOneWidget);
     final first = tester.getTopLeft(find.byKey(const Key('shot-box-1')));
     final second = tester.getTopLeft(find.byKey(const Key('shot-box-2')));
     final third = tester.getTopLeft(find.byKey(const Key('shot-box-3')));
@@ -82,18 +83,18 @@ void main() {
 
     await tester.runAsync(() => fills.fillNext(projectId));
     await tester.pumpAndSettle();
-    expect(shown(tester, 'shots-done'), '1 of 3 shots done');
+    expect(shown(tester, 'shots-done'), '1 of 3 shots');
     expect(shown(tester, 'seconds-done'), '3s of 11s');
     expect(find.text('1 clip'), findsOneWidget);
 
     await tester.runAsync(() => fills.fillNext(projectId));
     await tester.pumpAndSettle();
-    expect(shown(tester, 'shots-done'), '2 of 3 shots done');
+    expect(shown(tester, 'shots-done'), '2 of 3 shots');
     expect(shown(tester, 'seconds-done'), '7s of 11s');
 
     await tester.runAsync(() => fills.emptyLast(projectId));
     await tester.pumpAndSettle();
-    expect(shown(tester, 'shots-done'), '1 of 3 shots done');
+    expect(shown(tester, 'shots-done'), '1 of 3 shots');
     expect(shown(tester, 'seconds-done'), '3s of 11s');
     expect(find.text('Empty'), findsNWidgets(2));
 
@@ -120,7 +121,7 @@ void main() {
     await showGrid(tester);
 
     expect(find.text('2 takes'), findsOneWidget);
-    expect(shown(tester, 'shots-done'), '1 of 3 shots done');
+    expect(shown(tester, 'shots-done'), '1 of 3 shots');
 
     await closeGrid(tester);
   });
