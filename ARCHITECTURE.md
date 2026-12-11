@@ -4,7 +4,7 @@ How Day 30's app is put together, and why. Agreed on 11 December 2026. Repo layo
 
 ## Principles
 
-- **The app is for capturing footage.** It plans the shots, reminds the creator to film them, and keeps the takes organised. There's no editing or stitching anywhere: creators finish the video in a real editor (CapCut first), so we hand the clips over instead.
+- **The app is for capturing footage.** It plans the shots, reminds the creator to film them, and keeps the takes organised. Its one piece of video work is joining the chosen takes into a single video to share. Anything more (captions, music, effects) happens in a real editor, CapCut first, so we hand the clips over too.
 - **The phone owns the data.** Projects, shot lists, labels and the agent's memory live in SQLite on the phone. There's no remote database.
 - **The camera roll holds the media.** We store references to the creator's videos, never copies, and keep our labels beside them.
 - **The Worker holds no data.** It keeps the keys, checks who's calling, serves the formats and runs the AI. Everything it returns, the app keeps.
@@ -29,13 +29,13 @@ flowchart LR
   end
 
   WorkOS["WorkOS AuthKit"]
-  Editors["CapCut, TikTok,<br/>other editors"]
+  Editors["TikTok, Instagram, YouTube,<br/>CapCut, Files, Dropbox"]
 
   App -- "sign in (PKCE)" --> WorkOS
   App -- "bearer token" --> Auth
   Auth --> Formats
   Auth --> AI
-  Roll -- "album, Share Kit, share sheet" --> Editors
+  Roll -- "share sheet: one stitched video,<br/>or every clip" --> Editors
 ```
 
 ## On the phone
@@ -67,7 +67,7 @@ The camera roll is the only place the videos live. [`photo_manager`](https://pub
 - **Re-matching:** the Android id is likely to change after a backup restore or a move to a new phone. When an id stops resolving, the app tries to find the video again by its fingerprint. It looks for videos taken within a second of it with about the same length, and takes the one whose whole fingerprint matches.
 - **iOS limited access:** with "selected photos only", the app can't see the rest of the library. We ask for full access and explain why.
 - **iCloud:** an original may only be in iCloud. Anything that needs the file (a handoff) downloads it first, with progress.
-- **Labels stay in the app.** Other apps never see our folders or tags. Camera roll albums are the one label that travels, which is why the handoff uses them.
+- **Labels stay in the app.** Other apps never see our folders or tags. Export clips carries the shot order out in the file names instead.
 
 ### Reminders
 
@@ -99,23 +99,64 @@ There's no onboarding for now: the agent learns from each session.
 
 Memories are a few KB, so sending them with every call is cheap. The cost is that they only exist on the phone, and reinstalling the app wipes them. Since every creator signs in, moving memory to the server later is straightforward: a Durable Object per creator with its own SQLite, or Cloudflare's Agent Memory.
 
-## Handing off to editors
+## Handing off
 
-Once every shot has a chosen take, the creator hands the project to an editor.
+Once every shot has a chosen take, the hand off screen has two buttons. Both go through the system share sheet (`share_plus`), so the creator picks the app, and we need no SDK, app review or developer account.
 
-**CapCut has no way in for other apps.** There's no public API, SDK, URL scheme or developer programme, and the mobile app can't import a project file ([CapCut help](https://www.capcut.com/help/import-a-previous-project-into-the-current-project)). The direct integrations that do exist (CapCut in ChatGPT, Google Photos' "Edit in CapCut") are partnerships. So we hand over the clips and make finding them in CapCut easy, rather than building a CapCut project.
+| Button | What it sends | What it's for |
+| --- | --- | --- |
+| **Share video** (primary) | One MP4: the chosen takes joined in grid order | Posting to TikTok, Instagram, YouTube or WhatsApp |
+| **Export clips** | Every chosen take as its own file, numbered in grid order | Editing or keeping them: CapCut, Photos, Files, Dropbox, Google Drive, AirDrop |
 
-In the order we'll build them:
+The app never posts anything itself. The other app opens with the video, and the creator posts from there.
 
-1. **An album per project.** The chosen takes go, in shot order, into a camera roll album named after the project, like "Day in the life, 11 Dec". The app then opens CapCut and shows a checklist of shot names, durations and the script, with the script copied to the clipboard. CapCut's picker may sort by creation date rather than album order, which only matches when the takes were filmed in shot order. This works on both platforms with no approvals.
-2. **The share sheet.** Sends every chosen take, in order, through `share_plus` (`ACTION_SEND_MULTIPLE` on Android), to whichever app the creator picks. It's unproven whether CapCut accepts several videos this way. On Android, TikTok documents this same intent aimed at its package: it takes the videos and stitches them into one to edit in TikTok, with no SDK or developer app ([TikTok Share Kit, Android](https://developers.tiktok.com/doc/share-kit-android-quickstart-v2)).
-3. **A CapCut template per format.** We can't preload clips, but approved creators can publish templates through CapCut's [Template Creator Program](https://www.capcut.com/partners/template-creator-gb), and a template link opens straight into CapCut on the phone, where "Use template" lets the creator drop in a clip per slot. Since we define the formats, each one could have a matching template, with its slots matching the shot list. The app's effort is a link. The catches are that approval takes time and that slot durations are fixed, so it's worth applying early.
-4. **TikTok Share Kit SDK, later.** The only way to send several videos into TikTok on iOS (up to 12, passed as camera roll ids, which suits us). It needs a platform channel, a Universal Link, and TikTok's app review, which may want the app on the App Store first ([TikTok Share Kit, iOS](https://developers.tiktok.com/doc/share-kit-ios-quickstart-v2)).
+### Share video: stitching on the phone
+
+The chosen takes are joined on the phone by each platform's own video framework, behind a platform channel. The Dart side is a `VideoStitcher` interface, so tests use a fake.
+
+- **iOS:** `AVMutableComposition`, with an `AVMutableVideoComposition` for the framing, exported by `AVAssetExportSession`.
+- **Android:** Media3 `Transformer`, with the takes as one `EditedMediaItemSequence` in a `Composition`, and `Presentation.createForWidthAndHeight(1080, 1920, LAYOUT_SCALE_TO_FIT_WITH_CROP)` for the framing.
+
+Both are hardware accelerated and add nothing to the app's size. Each take is:
+
+- **cut to its shot's duration,** from the start of the take, so a 3 second hook stays 3 seconds,
+- **cropped to fill 1080 by 1920,** since clips from the camera roll come in any size and rotation,
+- **encoded as H.264 at 30fps,** which every app accepts. iPhones record HEVC by default.
+
+iCloud-only originals are downloaded first, with progress. The finished video is saved to the camera roll and then shared, so it's still there if the creator closes the share sheet. It's the one video the app makes rather than points at.
+
+We're skipping:
+- **FFmpeg (`ffmpeg_kit_flutter`):** its author retired it in 2025. The forks add 30 MB or more to the app and bring GPL or LGPL obligations.
+- **Stitching on a server:** the clips would have to leave the phone (R2, upload time, cost) for a job the phone does in seconds.
+
+### Export clips: a traditional export
+
+Every chosen take is copied out of the camera roll into a temporary folder, named after its place and shot, like `01 Hook, today's promise.mp4`, and the files go to the share sheet together (`ACTION_SEND_MULTIPLE` on Android). The temporary folder is emptied once the share sheet closes.
+
+- **The file names carry the order.** Files, Dropbox and Google Drive sort by name, so the clips land in grid order. Photos and app pickers sort by date, so there the order only holds when the takes were filmed in shot order.
+- **What the sheet offers depends on the phone.** iOS shows Save Videos, Save to Files and AirDrop, plus Dropbox, Google Drive or CapCut when they're installed and accept several videos. Android lists every app that takes several videos, Google Photos, Drive and Dropbox among them.
+- **Saving to Photos makes copies.** The takes are already in the camera roll, so Save Videos on iOS duplicates them. That's the creator's call, and the reason this button isn't called "Save".
+
+### Why not an album
+
+The first plan put the chosen takes in a camera roll album per project. Albums work differently on each platform:
+
+- **iOS:** a Photos album is a real collection that holds references, not copies, and it shows up in every app's picker.
+- **Android:** there are no system albums. Gallery apps (Google Photos, Samsung Gallery and the rest) show folders as albums, so an album means copying every take into a folder like `Movies/Shotlist/<project>/` and doubling the storage. Google Photos' own albums live in its cloud, and its API only reaches media the app uploaded itself.
+
+Export clips gets the same files to the same places on both platforms, with the order in the file names. An album can come back if CapCut's picker turns out to need one.
+
+### CapCut and TikTok
+
+**CapCut has no way in for other apps.** There's no public API, SDK, URL scheme or developer programme, and the mobile app can't import a project file ([CapCut help](https://www.capcut.com/help/import-a-previous-project-into-the-current-project)). The direct integrations that do exist (CapCut in ChatGPT, Google Photos' "Edit in CapCut") are partnerships. So creators get the clips into CapCut through Export clips, if CapCut takes several videos from the share sheet, or by picking them from the camera roll, where the takes already are.
+
+- **A CapCut template per format.** We can't preload clips, but approved creators can publish templates through CapCut's [Template Creator Program](https://www.capcut.com/partners/template-creator-gb), and a template link opens straight into CapCut on the phone, where "Use template" lets the creator drop in a clip per slot. Since we define the formats, each one could have a matching template, with its slots matching the shot list. The app's effort is a link. The catches are that approval takes time and that slot durations are fixed, so it's worth applying early.
+- **TikTok Share Kit SDK, later.** Share video already gets one finished video into TikTok. Share Kit only matters if creators want the separate clips in TikTok's editor on iOS (up to 12, passed as camera roll ids). It needs a platform channel, a Universal Link, and TikTok's app review, which may want the app on the App Store first ([TikTok Share Kit, iOS](https://developers.tiktok.com/doc/share-kit-ios-quickstart-v2)). On Android the multi-video intent needs no SDK ([TikTok Share Kit, Android](https://developers.tiktok.com/doc/share-kit-android-quickstart-v2)), so TikTok can show up in Export clips' share sheet there.
 
 We're skipping:
 - **Writing CapCut draft files:** the format is reverse-engineered, desktop only, encrypted in newer versions, and CapCut's [terms](https://www.capcut.com/clause/terms-of-service) forbid it.
 - **BytePlus Video Editor SDK:** it puts a full editor in the app, which we're not doing, and it's licensed through sales.
-- **TikTok Content Posting API:** it needs a server upload and takes one video at a time.
+- **TikTok Content Posting API:** it needs a server upload, and the app posts nothing itself.
 
 ## What we're not using, and why
 
@@ -132,7 +173,8 @@ We're skipping:
 - `AssetEntity.fromId` still finds a take after the app restarts, and after the video is edited in Photos.
 - A video's file name and size come back the same after a restore, so re-matching by fingerprint finds it.
 - What iOS limited access lets us see, including takes the app saved itself.
-- Whether CapCut's media picker keeps an album's order, and whether CapCut takes several videos from the share sheet (on Android, `adb shell pm query-activities -a android.intent.action.SEND_MULTIPLE -t video/mp4` lists who does).
-- Whether TikTok keeps the order of videos shared to it.
+- Which apps take several videos from the share sheet, CapCut above all (on Android, `adb shell pm query-activities -a android.intent.action.SEND_MULTIPLE -t video/mp4` lists who does).
+- Whether TikTok shows up in the iOS share sheet for one video, and where Instagram and YouTube send it (Reels, Shorts or a chooser).
+- How long stitching nine takes takes on an older phone, and how big the result is.
 - Downloading an iCloud-only original before a handoff.
 - Reminders still fire after the phone restarts and when the app has been closed.
