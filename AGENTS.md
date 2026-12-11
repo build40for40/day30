@@ -1,6 +1,6 @@
 # Day 30
 
-Day 30 of 40 for 40, built live on Twitch on Friday 11 December 2026. It's a guest day with Ghita, Enterprise AI Expert, and the problem is TBC until the plan and brief land. Work is tracked on the Superthread `day30` board and the "Day 30" page.
+Day 30 of 40 for 40, built live on Twitch on Friday 11 December 2026. It's a guest day with Ghita, Enterprise AI Expert, and the problem is creators who don't know what to film, or forget to. Work is tracked on the Superthread `day30` board and the "Day 30" page.
 
 - **Form factor:** a Flutter phone app for iOS and Android, plus the Cloudflare Worker it talks to.
 - **Live at:** https://build40for40.com/day30/ (landing page) and https://build40for40.com/day30/api (the app's API).
@@ -50,12 +50,62 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 ## The problem
 
-TBC: the guest brings it on the day.
+Content creators forget to film, have no team, and juggle brand deals, shooting and editing alongside a day job. Knowing what to film is harder than editing: the ideas and scripts exist, but directing and actually capturing the footage is where it falls apart. The templates in tools like CapCut are poor, made by people who don't understand content.
 
 ## What we're building
 
-TBC, from the plan and brief.
+A phone app that acts as an assistant director for early to mid tier creators (roughly 10k growing to 250k followers, for whom it's a side hustle). It turns a proven short-video format into a shot list, reminds the creator to film each clip through the day, and stitches the clips into a final video.
 
-## Decided
+## From the brief and plan
 
-Don't record architecture, design or tech choices here until the team has made them.
+From "Day 30 - plan & brief" on Superthread.
+
+### MVP
+
+- **A few opinionated formats:** day in the life, voice over and talking head. Possibly start with one specific format (a day in the life, winning a hackathon, a skincare routine).
+- **The format is the product.** We define each format ourselves (the "cheat code"), so the app knows what footage is needed without any video analysis, which is a hard computer vision problem. Defining the formats is the most valuable step and where most of the time goes.
+- **Shot list flow:** pick a format, which opens empty clip blocks, each with a plus button, a short description and a duration. Film each one (several takes allowed, or upload from the camera roll), the app moves to the next, and at the end it stitches them into one video.
+- **Onboarding** asks what content the user makes, or takes a free text description.
+- **Reminders through the day** to film the next shot, kept simple: a to-do style shot list (eight buttons, three time lapses, four buildings, three kinds of transport) and nudges like "go to the window for good light and take your tripod". Calendar or location awareness was judged too complex.
+- **Talking head:** a teleprompter, and script generation from a voice dump, editable, built on known hooks.
+
+### What a format is made of
+
+- **Time anchors:** a hook in the first few seconds is the most important part and the most often forgotten.
+- **A sentiment lens:** joy, sorrow, surprise and so on.
+- **"Baskets" of shots:** a mix of static and motion, indoor and outdoor.
+- **TikTok pacing:** quick, overlapping cuts that cut sentences off. A slow quiz-style video felt wrong.
+- **Day in the life has a story problem:** the story of the day isn't known in the morning. Voice over versions mostly need reminders and clip lengths that match the script. An evergreen format (product comparison, educational) may script better.
+
+### Decided
+
+- **Flutter** for the app, compiled to native, using a camera library. Swift was raised and turned down.
+- **Media in Cloudflare object storage** (an R2 bucket named after the app). A video database from another provider is still to be looked into.
+- **WorkOS** for sign-in, through the shared AuthKit application.
+- **Supabase (Postgres)** for relational data on the backend.
+- **AI prompts** generate formats and scripts, and a content library holds the user's uploads.
+
+### Still open
+
+- Beginners or advanced creators? The team leaned towards saving time for both, though advanced creators with their own system may not need it.
+- One format or three for the MVP.
+- Which video database or API, if any, and the Postgres schema (the backend owner is on it).
+- Someone for UX and branding (screens and skinning).
+
+### Next steps
+
+1. Define the three formats and their checklists, with quick research into the most viral formats.
+2. Draw the architecture diagram (format prompts, script mode).
+3. Build features in the afternoon, starting with reminders to capture footage.
+4. Look into the video database and APIs, and set up Postgres.
+
+### Stretch goals
+
+Only if there's time and interest:
+
+- AI analysis of about 30 short videos per format, tagged to extract formats.
+- Upload footage and auto-tag it.
+- Import favourite channels or videos to imitate.
+- Post-editing on a server.
+- "Edit in CapCut" handoff for finishing.
+- A reminder to capture B-roll.
