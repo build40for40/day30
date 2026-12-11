@@ -25,9 +25,13 @@ class Phone {
   /// A camera for one visit to a shot box.
   final ShotCamera Function() camera;
 
-  /// A listener for one visit to the plan screen.
+  /// The listener the plan screen uses.
   final Speech Function() speech;
 
   static ShotCamera _camera() => PluginShotCamera();
-  static Speech _speech() => PhoneSpeech();
+  // speech_to_text is one plugin per app that keeps the status and error
+  // listeners of whichever PhoneSpeech initialised it first, so a second
+  // PhoneSpeech never hears its sessions end and never restarts them.
+  static final _phoneSpeech = PhoneSpeech();
+  static Speech _speech() => _phoneSpeech;
 }

@@ -44,8 +44,7 @@ class _PlanScreenState extends State<PlanScreen> {
   static const _noSpeech =
       "This phone can't turn speech into words right now. Type your plan "
       'here instead.';
-  static const _lostIt =
-      "Didn't catch that. Tap the mic to go again, or type it here.";
+  static const _lostIt = "Didn't catch that. Tap the mic and go again.";
 
   late final _plan = TextEditingController(text: widget.initialPlan);
   late final Future<List<Memory>> _memories = widget.memories.all();
@@ -54,6 +53,7 @@ class _PlanScreenState extends State<PlanScreen> {
   Completer<void>? _heardAll;
   bool _starting = false;
   bool _leaving = false;
+  bool _typing = false;
   String? _message;
 
   bool get _listening => _hearing != null;
@@ -75,16 +75,20 @@ class _PlanScreenState extends State<PlanScreen> {
     if (!mounted) return;
     switch (readiness) {
       case SpeechReadiness.denied:
-        setState(() => _message = _micOff);
+        setState(() => _cantListen(_micOff));
       case SpeechReadiness.unavailable:
-        setState(() => _message = _noSpeech);
+        setState(() => _cantListen(_noSpeech));
       case SpeechReadiness.ready:
         _listen();
     }
   }
 
+  void _cantListen(String message) {
+    _message = message;
+    _typing = true;
+  }
+
   void _listen() {
-    // New words go after whatever is already there, typed or spoken.
     final before = _plan.text.trimRight();
     final heardAll = _heardAll = Completer<void>();
     final hearing = widget.speech.listen().listen(
@@ -104,6 +108,7 @@ class _PlanScreenState extends State<PlanScreen> {
     setState(() {
       _hearing = hearing;
       _message = null;
+      _typing = false;
     });
   }
 
@@ -117,11 +122,6 @@ class _PlanScreenState extends State<PlanScreen> {
     if (mounted) setState(() => _hearing = null);
   }
 
-  /// The creator's typing wins over what the mic is still writing.
-  void _typed(String _) {
-    if (_listening) unawaited(_stop());
-  }
-
   Future<void> _finish({required bool skipped}) async {
     if (_leaving) return;
     setState(() => _leaving = true);
@@ -132,82 +132,66 @@ class _PlanScreenState extends State<PlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final flavour = Flavour.named(widget.template.flavour);
     return SafeArea(
       child: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Brand.margin,
-                8,
-                Brand.margin,
-                16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PickedTemplate(template: widget.template, flavour: flavour),
-                  const SizedBox(height: 24),
-                  Text("What's the plan today?", style: text.headlineMedium),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Talk it through or type it. Where you are going, what '
-                    'you want in the video, anything on your mind.',
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Brand.margin,
+                    8,
+                    Brand.margin,
+                    16,
                   ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: _Mic(
-                      listening: _listening,
-                      flavour: flavour,
-                      onTap: _tapMic,
+                  sliver: SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _PickedTemplate(
+                          template: widget.template,
+                          flavour: flavour,
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 32),
+                        Center(
+                          child: _Mic(
+                            listening: _listening,
+                            flavour: flavour,
+                            onTap: _tapMic,
+                          ),
+                        ),
+                        if (_message case final message?) ...[
+                          const SizedBox(height: 16),
+                          _Message(message),
+                        ],
+                        const SizedBox(height: 16),
+                        if (_typing)
+                          _TypedPlan(plan: _plan)
+                        else
+                          _Transcript(plan: _plan),
+                        const Spacer(),
+                        FutureBuilder(
+                          future: _memories,
+                          builder: (context, snapshot) {
+                            final memories = snapshot.data ?? const <Memory>[];
+                            if (memories.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return _Remembered(
+                              memories: memories,
+                              flavour: flavour,
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text(
-                      _listening ? 'Listening. Tap to stop' : 'Tap to talk',
-                      key: const Key('mic-state'),
-                      style: text.labelMedium,
-                    ),
-                  ),
-                  if (_message case final message?) ...[
-                    const SizedBox(height: 16),
-                    _Message(message),
-                  ],
-                  const SizedBox(height: 24),
-                  Text('Your plan', style: text.labelMedium),
-                  const SizedBox(height: 8),
-                  TextField(
-                    key: const Key('plan-text'),
-                    controller: _plan,
-                    onChanged: _typed,
-                    minLines: 4,
-                    maxLines: 8,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: text.bodyMedium,
-                    cursorColor: Brand.clapper,
-                    decoration: InputDecoration(
-                      hintText: 'Your words land here as you talk',
-                      hintStyle: text.bodyMedium?.copyWith(
-                        color: Brand.graphite,
-                      ),
-                      contentPadding: const EdgeInsets.all(12),
-                      enabledBorder: _border(Brand.hairline),
-                      focusedBorder: _border(Brand.clapper),
-                    ),
-                  ),
-                  FutureBuilder(
-                    future: _memories,
-                    builder: (context, snapshot) {
-                      final memories = snapshot.data ?? const <Memory>[];
-                      if (memories.isEmpty) return const SizedBox.shrink();
-                      return _Remembered(memories: memories, flavour: flavour);
-                    },
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -219,10 +203,15 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
             child: Column(
               children: [
-                FilledButton(
-                  key: const Key('plan-done'),
-                  onPressed: _leaving ? null : () => _finish(skipped: false),
-                  child: const Text('Build my shots'),
+                ListenableBuilder(
+                  listenable: _plan,
+                  builder: (context, _) => FilledButton(
+                    key: const Key('plan-done'),
+                    onPressed: _leaving || _plan.text.trim().isEmpty
+                        ? null
+                        : () => _finish(skipped: false),
+                    child: const Text('Build my shots'),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 TextButton(
@@ -235,6 +224,99 @@ class _PlanScreenState extends State<PlanScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the mic has caught, as quiet grey text under it. Only the last
+/// [lines] show, the newest at the bottom and the older ones fading away
+/// upward. The space is kept from the start so the mic never moves.
+class _Transcript extends StatelessWidget {
+  const _Transcript({required this.plan});
+
+  final TextEditingController plan;
+
+  static const lines = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Brand.graphite);
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final height = lineHeight * lines;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: height,
+      child: ListenableBuilder(
+        listenable: plan,
+        builder: (context, _) {
+          final words = plan.text.trim();
+          return AnimatedSwitcher(
+            duration: still ? Duration.zero : const Duration(milliseconds: 250),
+            switchInCurve: Curves.easeOut,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previous, ?current],
+            ),
+            child: words.isEmpty
+                ? const SizedBox.shrink()
+                : ConstrainedBox(
+                    key: const Key('plan-transcript'),
+                    constraints: BoxConstraints(maxHeight: height),
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: bounds.height < height - 1
+                            ? const [Colors.black, Colors.black]
+                            : const [Colors.transparent, Colors.black],
+                        stops: const [0, 0.45],
+                      ).createShader(bounds),
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: Text(
+                          words,
+                          key: const Key('plan-transcript-text'),
+                          textAlign: TextAlign.center,
+                          style: style,
+                        ),
+                      ),
+                    ),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Somewhere to type the plan when the mic can't be used at all.
+class _TypedPlan extends StatelessWidget {
+  const _TypedPlan({required this.plan});
+
+  final TextEditingController plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return TextField(
+      key: const Key('plan-text'),
+      controller: plan,
+      minLines: 3,
+      maxLines: 6,
+      textCapitalization: TextCapitalization.sentences,
+      style: text.bodyMedium,
+      cursorColor: Brand.clapper,
+      decoration: InputDecoration(
+        hintText: 'Your plan',
+        hintStyle: text.bodyMedium?.copyWith(color: Brand.graphite),
+        contentPadding: const EdgeInsets.all(12),
+        enabledBorder: _border(Brand.hairline),
+        focusedBorder: _border(Brand.clapper),
       ),
     );
   }
