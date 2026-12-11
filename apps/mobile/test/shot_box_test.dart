@@ -174,6 +174,19 @@ void main() {
     expect(camera.starts, 0);
   });
 
+  testWidgets('switches camera, but not while filming', (tester) async {
+    await showBox(tester);
+
+    await tester.tap(find.byKey(const Key('switch-camera')));
+    await tester.pump();
+    expect(camera.flips, 1);
+    expect(find.byKey(const Key('record-button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump();
+    expect(find.byKey(const Key('switch-camera')), findsNothing);
+  });
+
   testWidgets('filming a take saves it and fills the box', (tester) async {
     await showBox(tester);
 

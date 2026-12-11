@@ -34,6 +34,10 @@ abstract interface class ShotCamera {
   /// Only build it while [isOpen].
   Widget preview();
 
+  /// Switches between the back and the front camera. Not while filming.
+  /// Throws [ShotCameraException] when the other camera can't be opened.
+  Future<void> flip();
+
   /// Starts filming a take.
   Future<void> start();
 
@@ -51,8 +55,8 @@ abstract interface class ShotCamera {
 class PluginShotCamera implements ShotCamera {
   PluginShotCamera({this.lens = CameraLensDirection.back});
 
-  /// Which way the camera faces. The back camera by default.
-  final CameraLensDirection lens;
+  /// Which way the camera faces. The back camera to begin with.
+  CameraLensDirection lens;
 
   CameraController? _controller;
 
@@ -87,6 +91,15 @@ class PluginShotCamera implements ShotCamera {
             error.code.startsWith('AudioAccess'),
       );
     }
+  }
+
+  @override
+  Future<void> flip() async {
+    await close();
+    lens = lens == CameraLensDirection.back
+        ? CameraLensDirection.front
+        : CameraLensDirection.back;
+    await open();
   }
 
   @override
@@ -184,6 +197,7 @@ class FakeShotCamera implements ShotCamera {
   int opens = 0;
   int starts = 0;
   int stops = 0;
+  int flips = 0;
   bool _open = false;
 
   @override
@@ -195,6 +209,16 @@ class FakeShotCamera implements ShotCamera {
     final error = openError;
     if (error != null) throw error;
     _open = true;
+  }
+
+  @override
+  Future<void> flip() async {
+    flips++;
+    final error = openError;
+    if (error != null) {
+      _open = false;
+      throw error;
+    }
   }
 
   @override

@@ -84,6 +84,23 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
     super.dispose();
   }
 
+  Future<void> _flip() async {
+    if (_busy || _filming || _camera != _Camera.ready) return;
+    setState(() => _camera = _Camera.opening);
+    _Camera result;
+    try {
+      await widget.camera.flip();
+      result = _Camera.ready;
+    } on ShotCameraException catch (error) {
+      result = error.denied ? _Camera.denied : _Camera.broken;
+    }
+    if (!mounted) {
+      await widget.camera.close();
+      return;
+    }
+    setState(() => _camera = result);
+  }
+
   Future<void> _openCamera() async {
     setState(() => _camera = _Camera.opening);
     _Camera result;
@@ -288,6 +305,14 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
                               : _startFilming,
                         ),
                       ),
+                    if (_camera == _Camera.ready && !_filming)
+                      Positioned(
+                        right: 12,
+                        bottom: 20,
+                        child: SwitchCameraButton(
+                          onPressed: _busy ? null : _flip,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -450,6 +475,28 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
 /// The brand's record button: a Strawberry circle in a White ring, and the
 /// one thing in the app that floats. While filming it shrinks to a square,
 /// and tapping it stops the take.
+/// Flips between the back and the front camera.
+class SwitchCameraButton extends StatelessWidget {
+  const SwitchCameraButton({super.key, this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filled(
+      key: const Key('switch-camera'),
+      tooltip: 'Switch camera',
+      style: IconButton.styleFrom(
+        backgroundColor: Brand.clapper.withValues(alpha: 0.55),
+        foregroundColor: Brand.white,
+        minimumSize: const Size.square(48),
+      ),
+      onPressed: onPressed,
+      icon: const Icon(Icons.cameraswitch_rounded),
+    );
+  }
+}
+
 class RecordButton extends StatelessWidget {
   const RecordButton({super.key, required this.filming, this.onPressed});
 

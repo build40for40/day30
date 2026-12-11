@@ -8,7 +8,7 @@ import 'data/media_repository.dart';
 import 'data/projects_repository.dart';
 import 'data/shot_camera.dart';
 import 'data/take_thumbnails.dart';
-import 'shot_box.dart' show RecordButton, StopTimer;
+import 'shot_box.dart' show RecordButton, StopTimer, SwitchCameraButton;
 import 'shot_grid.dart' show takesLabel;
 import 'templates.dart';
 import 'theme.dart';
@@ -194,6 +194,23 @@ class _CameraGridScreenState extends State<CameraGridScreen> {
         );
       }
     });
+  }
+
+  Future<void> _flip() async {
+    if (_busy || _filming || _camera != _Camera.ready) return;
+    setState(() => _camera = _Camera.opening);
+    _Camera result;
+    try {
+      await widget.camera.flip();
+      result = _Camera.ready;
+    } on ShotCameraException catch (error) {
+      result = error.denied ? _Camera.denied : _Camera.broken;
+    }
+    if (!mounted) {
+      await widget.camera.close();
+      return;
+    }
+    setState(() => _camera = result);
   }
 
   Future<void> _openCamera() async {
@@ -542,7 +559,16 @@ class _CameraGridScreenState extends State<CameraGridScreen> {
                                   ? _stopFilming
                                   : _startFilming,
                             ),
-                          const Expanded(child: SizedBox()),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: live && !_filming
+                                  ? SwitchCameraButton(
+                                      onPressed: idle ? _flip : null,
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ],
                       ),
                     ),

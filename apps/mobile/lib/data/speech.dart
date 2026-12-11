@@ -21,10 +21,10 @@ abstract interface class Speech {
   /// the first time. Call it when the creator taps the mic, not before.
   Future<SpeechReadiness> prepare();
 
-  /// Starts listening. Each event is everything heard since this call, so a
-  /// later event replaces the earlier one. The stream closes when listening
-  /// ends: after [stop], or when the phone stops by itself on a long pause.
-  /// It carries an error when the phone gives up.
+  /// Starts listening, and keeps listening through pauses until [stop].
+  /// Each event is everything heard since this call, so a later event
+  /// replaces the earlier one. The stream closes after [stop], or with an
+  /// error when the phone gives up.
   Stream<String> listen();
 
   /// Stops listening. The last words may still arrive before the stream
@@ -47,12 +47,28 @@ class PhoneSpeech implements Speech {
   bool _ready = false;
   StreamController<String>? _heard;
 
+  /// True from [listen] until [stop]: the phone stopping by itself on a
+  /// pause doesn't end it, we start it again.
+  bool _wanted = false;
+  bool _restarting = false;
+
+  /// What earlier stretches of listening heard, and what this one has so far.
+  String _said = '';
+  String _latest = '';
+
   @override
   Future<SpeechReadiness> prepare() async {
-    if (_ready) return SpeechReadiness.ready;
     try {
-      _ready = await _plugin.initialize(onStatus: _status, onError: _error);
-      if (_ready) return SpeechReadiness.ready;
+      if (!_ready) {
+        _ready = await _plugin.initialize(onStatus: _status, onError: _error);
+      }
+      if (_ready) {
+        // The plugin is one object for the whole app and only takes
+        // listeners the first time, so hand it ours every time.
+        _plugin.statusListener = _status;
+        _plugin.errorListener = _error;
+        return SpeechReadiness.ready;
+      }
       return await _plugin.hasPermission
           ? SpeechReadiness.unavailable
           : SpeechReadiness.denied;
@@ -64,6 +80,9 @@ class PhoneSpeech implements Speech {
   @override
   Stream<String> listen() {
     _close();
+    _said = '';
+    _latest = '';
+    _wanted = true;
     final heard = _heard = StreamController<String>();
     _start(heard);
     return heard.stream;
@@ -73,13 +92,17 @@ class PhoneSpeech implements Speech {
     try {
       await _plugin.listen(
         onResult: (result) {
-          if (!heard.isClosed) heard.add(result.recognizedWords);
+          if (heard.isClosed || !identical(_heard, heard)) return;
+          _latest = result.recognizedWords;
+          heard.add(_join(_said, _latest));
         },
         listenOptions: SpeechListenOptions(
           listenMode: ListenMode.dictation,
           partialResults: true,
           cancelOnError: true,
           onDevice: onDevice,
+          listenFor: const Duration(minutes: 10),
+          pauseFor: const Duration(minutes: 1),
         ),
       );
     } on Exception catch (error) {
@@ -88,34 +111,69 @@ class PhoneSpeech implements Speech {
     }
   }
 
+  /// The phone stopped listening by itself. Keep what it heard and start
+  /// again, so the creator can think between ideas.
+  Future<void> _carryOn() async {
+    final heard = _heard;
+    if (heard == null || heard.isClosed || _restarting) return;
+    _restarting = true;
+    _said = _join(_said, _latest);
+    _latest = '';
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    _restarting = false;
+    if (!_wanted || !identical(_heard, heard) || heard.isClosed) {
+      if (identical(_heard, heard)) _close();
+      return;
+    }
+    await _start(heard);
+  }
+
   @override
   Future<void> stop() async {
+    _wanted = false;
     try {
       await _plugin.stop();
+      // Nothing to wait for when the phone was between two stretches.
+      if (!_plugin.isListening) _close();
     } on Exception {
       _close();
     }
   }
 
   void _status(String status) {
-    if (status == SpeechToText.doneStatus) _close();
+    if (status != SpeechToText.doneStatus) return;
+    if (_wanted) {
+      unawaited(_carryOn());
+    } else {
+      _close();
+    }
   }
 
   void _error(SpeechRecognitionError error) {
     final heard = _heard;
     if (heard == null || heard.isClosed) return;
     // Silence isn't a failure: the creator just hasn't said anything yet.
-    if (error.errorMsg != 'error_no_match' &&
-        error.errorMsg != 'error_speech_timeout') {
-      heard.addError(error);
+    if (error.errorMsg == 'error_no_match' ||
+        error.errorMsg == 'error_speech_timeout') {
+      if (_wanted) {
+        unawaited(_carryOn());
+      } else {
+        _close();
+      }
+      return;
     }
+    heard.addError(error);
     _close();
   }
 
   void _close() {
+    _wanted = false;
     _heard?.close();
     _heard = null;
   }
+
+  static String _join(String before, String after) =>
+      [before, after].where((part) => part.isNotEmpty).join(' ');
 }
 
 /// A [Speech] for tests: set [readiness], then [say] what the creator says.
