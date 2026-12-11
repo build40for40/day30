@@ -62,7 +62,7 @@ SQLite through [`drift`](https://pub.dev/packages/drift): typed tables, migratio
 The camera roll is the only place the videos live. [`photo_manager`](https://pub.dev/packages/photo_manager) gives each video a stable id (`localIdentifier` on iOS, the MediaStore `_id` on Android), and its docs say storing that id is the intended way to remember an asset. Everything we add (takes, folders, tags, the chosen take) is a row in SQLite that points at the id.
 
 - **Filming in the app:** a new take is saved to the camera roll first and then recorded by id, so filmed and imported clips are handled the same way.
-- **Importing:** the creator picks from the camera roll, and we record the ids.
+- **Importing:** when the creator taps a recent clip, we record its id. The + tile opens the phone's photo and video picker. It saves the selected video, or a still video made from the selected photo at the shot's duration, as a new camera roll take. The original stays where it is.
 - **Missing assets:** `AssetEntity.fromId` returns null when a video was deleted or access was narrowed. The asset is marked missing and its takes show it, rather than failing.
 - **Re-matching:** the Android id is likely to change after a backup restore or a move to a new phone. When an id stops resolving, the app tries to find the video again by its fingerprint. It looks for videos taken within a second of it with about the same length, and takes the one whose whole fingerprint matches.
 - **iOS limited access:** with "selected photos only", the app can't see the rest of the library. We ask for full access and explain why.

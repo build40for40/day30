@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/database.dart';
+import 'data/gallery_import.dart';
 import 'data/media_repository.dart';
 import 'data/projects_repository.dart';
 import 'data/recent_videos.dart';
@@ -27,6 +28,7 @@ class ShotBoxScreen extends StatefulWidget {
     required this.media,
     required this.camera,
     required this.recents,
+    this.galleryImport = const PhoneGalleryImport(),
     required this.onFilled,
     this.recentCount = 30,
     this.createTimer = Timer.new,
@@ -39,6 +41,7 @@ class ShotBoxScreen extends StatefulWidget {
   /// Opened when the screen appears and closed when it goes.
   final ShotCamera camera;
   final RecentVideos recents;
+  final GalleryImport galleryImport;
 
   /// Called once a clip has landed in the box as a take.
   final VoidCallback onFilled;
@@ -74,6 +77,11 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
 
   /// Starting or saving a take, or putting a clip in the box.
   bool _busy = false;
+
+  // Android's picker can background this route without cancelling the import.
+  bool _importing = false;
+
+  bool get _occupied => _busy || _importing;
   String? _status;
   String? _problem;
   Timer? _stopTimer;
@@ -102,7 +110,7 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   Future<void> _openCamera() => _useCamera(widget.camera.open);
 
   Future<void> _flip() async {
-    if (_busy || _filming || _camera != _Camera.ready) return;
+    if (_occupied || _filming || _camera != _Camera.ready) return;
     setState(() => _problem = null);
     await _useCamera(widget.camera.flip);
   }
@@ -164,11 +172,13 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
     if (!_wentAway) return;
     _wentAway = false;
     _openCamera();
-    if (_roll == _Roll.denied || _roll == _Roll.broken) _loadRoll();
+    if (!_importing && (_roll == _Roll.denied || _roll == _Roll.broken)) {
+      _loadRoll();
+    }
   }
 
   Future<void> _startFilming() async {
-    if (_busy || _filming || _camera != _Camera.ready) return;
+    if (_occupied || _filming || _camera != _Camera.ready) return;
     setState(() {
       _busy = true;
       _problem = null;
@@ -220,13 +230,35 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   }
 
   Future<void> _pick(RecentVideo video) async {
-    if (_busy || _filming) return;
+    if (_occupied || _filming) return;
     setState(() {
       _busy = true;
       _problem = null;
       _status = 'Adding your clip';
     });
     await _fill(video.id);
+  }
+
+  Future<void> _import() async {
+    if (_occupied || _filming) return;
+    setState(() {
+      _importing = true;
+      _problem = null;
+    });
+    try {
+      final id = await widget.galleryImport.pick(widget.shot.targetDuration);
+      if (mounted && id != null) await _fill(id);
+    } on CameraRollDenied {
+      if (mounted) {
+        setState(() => _problem = 'Allow Photos access in Settings to import.');
+      }
+    } on Exception {
+      if (mounted) {
+        setState(() => _problem = "Couldn't import that file. Try again.");
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
   }
 
   /// Remembers the camera roll video and adds it to the shot as a take.
@@ -398,7 +430,7 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   /// camera roll strip under them.
   Widget _bottom(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final message = _problem ?? _status;
+    final message = _problem ?? (_importing ? 'Importing your media' : _status);
     final canFilm = _camera == _Camera.opening || _camera == _Camera.ready;
     final canFlip = canFilm && widget.camera.canFlip;
     return _Scrim(
@@ -455,7 +487,7 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
                     const SizedBox(width: 80),
                     RecordButton(
                       filming: _filming,
-                      onPressed: _camera != _Camera.ready || _busy
+                      onPressed: _camera != _Camera.ready || _occupied
                           ? null
                           : _filming
                           ? _stopFilming
@@ -476,7 +508,8 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
                           disabledForegroundColor: Brand.silver,
                         ),
                         icon: const Icon(Icons.cameraswitch_rounded),
-                        onPressed: _camera != _Camera.ready || _busy || _filming
+                        onPressed:
+                            _camera != _Camera.ready || _occupied || _filming
                             ? null
                             : _flip,
                       )
@@ -494,7 +527,9 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   }
 
   Widget _strip(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final importTile = _ImportTile(
+      onTap: _occupied || _filming ? null : _import,
+    );
     switch (_roll) {
       case _Roll.loading:
         return const SizedBox(
@@ -502,56 +537,44 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
           child: Center(child: CircularProgressIndicator(color: Brand.white)),
         );
       case _Roll.denied:
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
-          child: _Explain(
-            key: const Key('camera-roll-denied'),
-            message:
-                "Shotlist can't see your camera roll yet. Allow access to "
-                'your videos and your recent clips show up here.',
-            onRetry: _loadRoll,
-            onSettings: widget.recents.openSettings,
-          ),
-        );
       case _Roll.broken:
+        final denied = _roll == _Roll.denied;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
-          child: _Explain(
-            key: const Key('camera-roll-broken'),
-            message: "Your camera roll didn't load.",
-            onRetry: _loadRoll,
+          child: Row(
+            children: [
+              Expanded(
+                child: _Explain(
+                  key: Key(
+                    denied ? 'camera-roll-denied' : 'camera-roll-broken',
+                  ),
+                  message: denied
+                      ? "Shotlist can't see your camera roll."
+                      : "Your camera roll didn't load.",
+                  onRetry: _loadRoll,
+                  onSettings: denied ? widget.recents.openSettings : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              importTile,
+            ],
           ),
         );
       case _Roll.ready:
-        if (_videos.isEmpty) {
-          return SizedBox(
-            height: RecentVideoTile.height,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
-                child: Text(
-                  'No videos in your camera roll yet. Film this one and '
-                  "it's your first.",
-                  textAlign: TextAlign.center,
-                  style: _onFootage(text.labelMedium, Brand.mist),
-                ),
-              ),
-            ),
-          );
-        }
         return SizedBox(
           height: RecentVideoTile.height,
           child: ListView.separated(
             key: const Key('camera-roll-strip'),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
-            itemCount: _videos.length,
+            itemCount: _videos.length + 1,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
+              if (index == _videos.length) return importTile;
               final video = _videos[index];
               return RecentVideoTile(
                 video: video,
-                onTap: _busy || _filming ? null : () => _pick(video),
+                onTap: _occupied || _filming ? null : () => _pick(video),
               );
             },
           ),
@@ -714,6 +737,34 @@ class RecentVideoTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ImportTile extends StatelessWidget {
+  const _ImportTile({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: RecentVideoTile.width,
+    height: RecentVideoTile.height,
+    child: IconButton(
+      key: const Key('import-media'),
+      tooltip: 'Import a photo or video',
+      onPressed: onTap,
+      icon: const Icon(Icons.add_rounded),
+      style: IconButton.styleFrom(
+        backgroundColor: Brand.clapper.withValues(alpha: 0.7),
+        foregroundColor: Brand.white,
+        disabledBackgroundColor: Brand.clapper.withValues(alpha: 0.3),
+        disabledForegroundColor: Brand.silver,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Brand.rowRadius),
+          side: const BorderSide(color: Brand.silver),
+        ),
+      ),
+    ),
+  );
 }
 
 /// White Meta text on a Clapper pill, for a length of time on top of footage.

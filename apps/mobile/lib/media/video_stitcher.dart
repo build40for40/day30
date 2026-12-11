@@ -44,9 +44,31 @@ class MethodChannelVideoStitcher implements VideoStitcher {
 
   static const channelName = 'day30/video_stitcher';
 
+  /// One for the whole app, since it owns the channel's handler.
+  static final shared = MethodChannelVideoStitcher();
+
   final MethodChannel _channel;
   final _listeners = <int, void Function(double)>{};
   int _nextId = 0;
+
+  /// Encodes a still photo to the same video format as a joined set of takes.
+  Future<File> stillVideo(
+    String imagePath,
+    String outputPath, {
+    required Duration duration,
+  }) async {
+    try {
+      final path = await _channel.invokeMethod<String>('stillVideo', {
+        'path': imagePath,
+        'outputPath': outputPath,
+        'durationMs': duration.inMilliseconds,
+      });
+      if (path == null) throw const StitchException('The photo did not save');
+      return File(path);
+    } on PlatformException catch (e) {
+      throw StitchException(e.message ?? e.code);
+    }
+  }
 
   @override
   Future<File> stitch(
