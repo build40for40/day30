@@ -11,6 +11,13 @@
   "secrets": {
     "required": ["ANTHROPIC_API_KEY"]
   },
+  "ratelimits": [
+    {
+      "name": "FORMAT_PLAN_LIMIT",
+      "namespace_id": "3961030",
+      "simple": { "limit": 6, "period": 60 }
+    }
+  ],
   // Deploying creates the custom domain and its DNS record.
   "routes": [{ "pattern": "day30.build40for40.com", "custom_domain": true }],
   "workers_dev": false,

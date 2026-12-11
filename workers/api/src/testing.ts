@@ -28,11 +28,12 @@ export async function signToken({ sub = "user_alice", issuer, expiresAt, key }: 
     .sign(key ?? (await keyPair).privateKey);
 }
 
-/** Stands in for WorkOS: serves the test JWKS and fails on any other outbound request. */
-export function mockWorkos(): void {
+/** Serves the test JWKS. A test can stub its other outbound requests. */
+export function mockWorkos(otherFetch?: (request: Request) => Promise<Response>): void {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const request = new Request(input, init);
     if (request.method === "GET" && request.url === workosJwksUrl(env.WORKOS_CLIENT_ID)) return Response.json(await jwks);
+    if (otherFetch) return otherFetch(request);
     throw new Error(`Unexpected fetch: ${request.method} ${request.url}`);
   });
 }
