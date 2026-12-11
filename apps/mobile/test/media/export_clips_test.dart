@@ -133,6 +133,19 @@ void main() {
     expect(sharer.shared.single, hasLength(2));
   });
 
+  test(
+    'says when the creator closes the share sheet without picking',
+    () async {
+      final id = await filledProject(['Hook', 'Coffee']);
+      sharer.dismiss = true;
+
+      final result = await exporter(TargetPlatform.android).run(id);
+
+      expect(result.sent, isFalse);
+      expect(sharer.folders.single.existsSync(), isFalse);
+    },
+  );
+
   test('empties the temporary folder once the share sheet closes', () async {
     final id = await filledProject(['Hook', 'Coffee']);
 

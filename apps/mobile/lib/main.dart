@@ -302,8 +302,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final message = await exporter
         .run(projectId)
         .then(
-          (result) =>
-              'Exported ${result.clips} clips. Album: ${result.album.name}.',
+          (result) => result.sent
+              ? 'Exported ${result.clips} clips. Album: ${result.album.name}.'
+              : 'Share sheet closed. Album: ${result.album.name}.',
           onError: (Object error) => error is MissingClips
               ? 'Not in the camera roll: ${error.shots.join(', ')}.'
               : 'Export failed: $error',

@@ -11,10 +11,17 @@ import 'clip_sharer.dart';
 import 'project_album.dart';
 
 class ExportResult {
-  const ExportResult({required this.clips, required this.album});
+  const ExportResult({
+    required this.clips,
+    required this.album,
+    required this.sent,
+  });
 
   final int clips;
   final AlbumOutcome album;
+
+  /// False when the creator closed the share sheet without picking anywhere.
+  final bool sent;
 }
 
 /// Some chosen takes aren't in the camera roll any more, or won't download.
@@ -87,8 +94,8 @@ class ExportClips {
         files.add(await original.copy(p.join(folder.path, name)));
         onProgress?.call((index + 1) / chosen.length);
       }
-      await _sharer.share(files, origin: shareOrigin);
-      return ExportResult(clips: files.length, album: album);
+      final sent = await _sharer.share(files, origin: shareOrigin);
+      return ExportResult(clips: files.length, album: album, sent: sent);
     } finally {
       await folder.delete(recursive: true);
     }

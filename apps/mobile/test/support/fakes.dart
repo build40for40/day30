@@ -179,13 +179,17 @@ class FakeClipSharer implements ClipSharer {
   final shared = <List<String>>[];
   final folders = <Directory>[];
 
+  /// Set to have the creator close the share sheet without picking.
+  bool dismiss = false;
+
   @override
-  Future<void> share(List<File> files, {Rect? origin}) async {
+  Future<bool> share(List<File> files, {Rect? origin}) async {
     for (final file in files) {
       if (!file.existsSync()) throw StateError('${file.path} is gone');
     }
     shared.add([for (final file in files) file.uri.pathSegments.last]);
     folders.add(files.first.parent);
+    return !dismiss;
   }
 }
 
