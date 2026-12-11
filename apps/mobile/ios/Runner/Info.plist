@@ -42,9 +42,9 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>So we can write down what you say about your plan. You can fix the words before we use them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>So the takes you film land straight in your camera roll.</string>
+	<string>So filmed and imported takes can be saved to your camera roll.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>So we can find the clips you filmed and line them up shot by shot. Your videos stay in your camera roll, we just keep track of which is which.</string>
+	<string>So we can find the takes you film or import and line them up shot by shot.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Flutter
 
 /// Joins takes into one 1080 by 1920 H.264 MP4 at 30fps for the Dart
@@ -39,6 +40,10 @@ final class VideoStitcher {
   }
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    if call.method == "stillVideo" {
+      handleStill(call, result: result)
+      return
+    }
     guard call.method == "stitch" else {
       result(FlutterMethodNotImplemented)
       return
@@ -73,6 +78,93 @@ final class VideoStitcher {
         result(Self.flutterError(error))
       }
     }
+  }
+
+  private func handleStill(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard
+      let args = call.arguments as? [String: Any],
+      let path = args["path"] as? String,
+      let output = args["outputPath"] as? String,
+      let duration = (args["durationMs"] as? NSNumber)?.int64Value,
+      duration > 0
+    else {
+      result(Self.flutterError(StitchError.badArguments))
+      return
+    }
+    Task { @MainActor in
+      do {
+        try await Self.writeStill(
+          from: URL(fileURLWithPath: path), to: URL(fileURLWithPath: output), durationMs: duration)
+        result(output)
+      } catch {
+        result(Self.flutterError(error))
+      }
+    }
+  }
+
+  private static func writeStill(from source: URL, to output: URL, durationMs: Int64) async throws {
+    guard
+      let image = CIImage(contentsOf: source, options: [.applyOrientationProperty: true]),
+      image.extent.width > 0, image.extent.height > 0
+    else { throw StitchError.exportFailed(nil) }
+
+    let width = Int(renderSize.width)
+    let height = Int(renderSize.height)
+    let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
+    let input = AVAssetWriterInput(
+      mediaType: .video,
+      outputSettings: [
+        AVVideoCodecKey: AVVideoCodecType.h264,
+        AVVideoWidthKey: width,
+        AVVideoHeightKey: height,
+      ])
+    let frames = AVAssetWriterInputPixelBufferAdaptor(
+      assetWriterInput: input,
+      sourcePixelBufferAttributes: [
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferWidthKey as String: width,
+        kCVPixelBufferHeightKey as String: height,
+        kCVPixelBufferIOSurfacePropertiesKey as String: [:],
+      ])
+    guard writer.canAdd(input) else { throw StitchError.exportFailed(nil) }
+    writer.add(input)
+    guard writer.startWriting() else { throw StitchError.exportFailed(writer.error) }
+    defer {
+      if writer.status == .writing { writer.cancelWriting() }
+    }
+    writer.startSession(atSourceTime: .zero)
+
+    guard let pool = frames.pixelBufferPool else { throw StitchError.exportFailed(writer.error) }
+    var buffer: CVPixelBuffer?
+    guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess,
+      let buffer
+    else { throw StitchError.exportFailed(nil) }
+    let bounds = CGRect(origin: .zero, size: renderSize)
+    let upright = image.transformed(
+      by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
+    let still = upright.transformed(by: fill(image.extent.size, .identity))
+    CIContext().render(
+      still.composited(over: CIImage(color: .black)).cropped(to: bounds), to: buffer,
+      bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
+
+    let duration = CMTime(value: durationMs, timescale: 1000)
+    var frame: Int64 = 0
+    while CMTime(value: frame, timescale: 30) < duration {
+      let deadline = ProcessInfo.processInfo.systemUptime + 10
+      while !input.isReadyForMoreMediaData {
+        guard writer.status == .writing, ProcessInfo.processInfo.systemUptime < deadline else {
+          throw StitchError.exportFailed(writer.error)
+        }
+        try await Task.sleep(nanoseconds: 5_000_000)
+      }
+      guard frames.append(buffer, withPresentationTime: CMTime(value: frame, timescale: 30))
+      else { throw StitchError.exportFailed(writer.error) }
+      frame += 1
+    }
+    writer.endSession(atSourceTime: duration)
+    input.markAsFinished()
+    await writer.finishWriting()
+    guard writer.status == .completed else { throw StitchError.exportFailed(writer.error) }
   }
 
   @MainActor

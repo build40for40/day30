@@ -193,7 +193,7 @@ class PhoneHandOffTargets implements HandOffTargets {
   }) async {
     final sharer = ShareVideo(
       cameraRoll: _cameraRoll,
-      stitcher: _stitcher ?? _sharedStitcher,
+      stitcher: _stitcher ?? MethodChannelVideoStitcher.shared,
       tempDir: _tempRoot,
       saver: _videoSaver,
       sharer: _videoSharer,
@@ -221,9 +221,6 @@ class PhoneHandOffTargets implements HandOffTargets {
     }
   }
 }
-
-/// One for the whole app, since it owns the channel's handler.
-final _sharedStitcher = MethodChannelVideoStitcher();
 
 /// Remembers what it was asked to do, standing in for the phone in tests.
 class FakeHandOffTargets implements HandOffTargets {
