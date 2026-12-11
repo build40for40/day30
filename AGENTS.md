@@ -8,7 +8,7 @@ Day 30 of 40 for 40, built live on Twitch on Friday 11 December 2026. It's a gue
 
 Shared 40 for 40 context, services and rules live in `../AGENTS.md`. How the app and Worker fit together, and why, is in [`ARCHITECTURE.md`](ARCHITECTURE.md): read it before adding storage, routes or media handling.
 
-**Brand:** the app is called Shotlist for now, and its look is the "Matcha Run" direction. Read `brand/brand.json` before building any UI or writing anything users will see. Web pages use `brand/tokens.css` (copy it into `apps/landing/public/day30/`, since only that folder is served); the Flutter app takes the same values from `brand.json` into its theme. The readable copy is the "Brand guidelines: Matcha Run" card on the `day30` board, so change both together.
+**Brand:** the app is called Shotlist for now, and its look is the "Matcha Run" direction. Read `brand/brand.json` before building any UI or writing anything users will see. Web pages use `brand/tokens.css` (copy it into `apps/landing/public/day30/`, since only that folder is served); the Flutter app takes the same values from `brand.json` into its theme. The readable copy is the "Brand guidelines: Matcha Run" card on the `day30` board, so change both together. `brand/guidelines.html` is the same guidelines as one page, published as the "Shotlist brand guidelines" artifact.
 
 ## Layout
 
