@@ -30,7 +30,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 - `cd workers/api && pnpm dev`: the API on :8787. Then `cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/api/v1`.
 - `cd workers/api && pnpm test && pnpm typecheck`; `pnpm types` after changing its `wrangler.jsonc`.
 - `cd apps/mobile && dart format . && flutter analyze && flutter test`. CI fails on unformatted Dart.
-- `cd apps/mobile && dart run build_runner build` after changing the tables in `lib/data/`. CI doesn't run codegen, so commit the generated `database.g.dart`. A schema change bumps `schemaVersion` in `lib/data/database.dart` and adds an `onUpgrade` step for it.
+- `cd apps/mobile && dart run build_runner build` after changing the tables in `lib/data/`. Commit the generated `database.g.dart`: CI regenerates it and fails if the committed copy is out of date. A schema change bumps `schemaVersion` in `lib/data/database.dart` and adds an `onUpgrade` step for it.
 - Run wrangler as `pnpm --filter <package> wrangler <args>`, never `npx wrangler`.
 
 ## How this repo works
