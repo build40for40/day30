@@ -35,6 +35,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So you can say your plan for the day out loud instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>So we can write down what you say about your plan. You can fix the words before we use them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>So the takes you film land straight in your camera roll.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
