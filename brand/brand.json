@@ -17,7 +17,7 @@
   },
   "idea": {
     "metaphor": "A matcha run: the bright, easy errand you look forward to, with a shot list on the menu board",
-    "summary": "White does most of the work, like an Apple product page. Each format wears one food colour as a pale poster panel with deep type in the same hue, borrowed from the mood of Blank Street's posters. The app feels like a friend with a clipboard, not an editing suite.",
+    "summary": "White does most of the work, like an Apple product page. Each format wears one food colour as a pale poster panel with deep type in the same hue, borrowed from the mood of Blank Street's posters. Its pictures are black and white halftone cut-outs, like clippings from a paper magazine. The app feels like a friend with a clipboard, not an editing suite.",
     "never": [
       "An editor: no timelines, no dark mode, no pro controls. That's CapCut and Premiere's job",
       "Busy: more than one decision per screen adds to cognitive load, which is the thing we exist to remove",
@@ -316,14 +316,50 @@
     ]
   },
   "imagery": {
+    "style": "Magazine cut-outs: black and white halftone objects with a thin paper edge, stuck on flat colour. Arts and crafts, a little kitsch, like a collage from an old paper magazine",
     "rules": [
-      "Graphic, not drawn: flat shapes, clean edges, bold crops. No marker, scribbles or paint textures",
-      "Cut-out objects on a tint panel, like a product shot: the coffee cup, the burrito, the tripod, lit from the front with a soft shadow",
-      "The creator's own clips are the real imagery: square or 9:16 thumbnails in a tight grid, never filtered or tinted by us",
+      "Objects from the creator's day, one per image: the coffee cup, the headphones, the phone on its tripod, the alarm clock, the megaphone",
+      "Always black and white halftone with a visible dot screen, never colour photography and never tinted. The colour comes from the panel behind",
+      "Every cut-out keeps its thin, slightly uneven paper edge and a transparent background, so it sits on any tint",
+      "Put a cut-out on its flavour's tint, never on a pop and never on bare white. It may tilt up to 6 degrees and may overlap the poster title, the way a clipping overlaps type",
+      "One cut-out per screen at most: the sign-in, a template card, an empty state or a poster. Never inside the shot grid",
+      "The creator's own clips are the real imagery: 9:16 thumbnails in a tight grid, never filtered or tinted by us",
       "Icons are simple and rounded, matching the type"
     ],
+    "library": {
+      "where": "brand/imagery/, transparent PNGs",
+      "items": [
+        {
+          "file": "coffee-cup.png",
+          "flavour": "tangerine",
+          "use": "Day in the life"
+        },
+        {
+          "file": "headphones.png",
+          "flavour": "matcha",
+          "use": "Voice over"
+        },
+        {
+          "file": "phone-tripod.png",
+          "flavour": "lilac",
+          "use": "Talking head"
+        },
+        {
+          "file": "alarm-clock.png",
+          "flavour": "lemon",
+          "use": "Nudges and reminders"
+        },
+        {
+          "file": "megaphone.png",
+          "flavour": "strawberry",
+          "use": "The hook"
+        }
+      ],
+      "howToMakeMore": "Run brand/imagery/generate.py with OPENAI_API_KEY set. Add the object to its OBJECTS list and leave the prompt alone: the fixed recipe keeps the set consistent"
+    },
     "referenceOnly": [
-      "Blank Street's posters and photography are mood only, never ours to use"
+      "Blank Street's posters and photography are mood only, never ours to use",
+      "Granola's scanned objects on flat colour are the model for the approach, never their images, serif or scribbles"
     ]
   },
   "components": {
@@ -463,6 +499,10 @@
       {
         "ref": "Duolingo, Finch, Partiful",
         "why": "A daily habit with nudges that feel fun, not like a to do app"
+      },
+      {
+        "ref": "Granola",
+        "why": "Real objects as black and white halftone scans on flat colour, cropped big type behind them. Arty and a bit kitsch without drawing anything"
       }
     ],
     "disliked": [
@@ -472,7 +512,11 @@
       },
       {
         "ref": "Marker and hand drawn styles",
-        "why": "Wrong direction: the brand is graphic design, not a sketchbook"
+        "why": "Wrong direction: the brand is graphic design, not a sketchbook. Paper cut-outs are in, pens are out"
+      },
+      {
+        "ref": "Flat vector illustration and clip art",
+        "why": "Tried first: generic rounded shapes that come from nothing in the idea"
       }
     ]
   },
