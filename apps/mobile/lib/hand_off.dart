@@ -154,7 +154,7 @@ class _HandOffScreenState extends State<HandOffScreen> {
     });
   }
 
-  Future<void> _exportClips(_Plan plan) {
+  Future<void> _exportClips(_Plan plan, Rect? origin) {
     final count = plan.shots.length;
     return _handOff(
       done: count == 1
@@ -166,11 +166,12 @@ class _HandOffScreenState extends State<HandOffScreen> {
       send: () => widget.targets.exportClips(
         _clips(plan.shots),
         title: plan.project.title,
+        shareOrigin: origin,
       ),
     );
   }
 
-  Future<void> _shareVideo(_Plan plan) {
+  Future<void> _shareVideo(_Plan plan, Rect? origin) {
     setState(() => _joining = 0);
     return _handOff(
       done: "Your video went out. It's in your camera roll too.",
@@ -178,6 +179,7 @@ class _HandOffScreenState extends State<HandOffScreen> {
       send: () => widget.targets.shareVideo(
         _clips(plan.shots),
         title: plan.project.title,
+        shareOrigin: origin,
         onProgress: (progress) {
           if (mounted && _joining != null) {
             setState(() => _joining = progress.clamp(0, 1).toDouble());
@@ -314,16 +316,24 @@ class _HandOffScreenState extends State<HandOffScreen> {
                       const SizedBox(height: 12),
                     ],
                     if (canShareVideo) ...[
-                      _secondary(
-                        key: const Key('export-clips'),
-                        label: 'Export clips',
-                        onPressed: _busy ? null : () => _exportClips(plan),
+                      _fromHere(
+                        (origin) => _secondary(
+                          key: const Key('export-clips'),
+                          label: 'Export clips',
+                          onPressed: _busy
+                              ? null
+                              : () => _exportClips(plan, origin()),
+                        ),
                       ),
                       const SizedBox(height: 10),
-                      FilledButton(
-                        key: const Key('share-video'),
-                        onPressed: _busy ? null : () => _shareVideo(plan),
-                        child: const Text('Share video'),
+                      _fromHere(
+                        (origin) => FilledButton(
+                          key: const Key('share-video'),
+                          onPressed: _busy
+                              ? null
+                              : () => _shareVideo(plan, origin()),
+                          child: const Text('Share video'),
+                        ),
                       ),
                     ] else ...[
                       Text(
@@ -339,10 +349,14 @@ class _HandOffScreenState extends State<HandOffScreen> {
                         onPressed: null,
                       ),
                       const SizedBox(height: 10),
-                      FilledButton(
-                        key: const Key('export-clips'),
-                        onPressed: _busy ? null : () => _exportClips(plan),
-                        child: const Text('Export clips'),
+                      _fromHere(
+                        (origin) => FilledButton(
+                          key: const Key('export-clips'),
+                          onPressed: _busy
+                              ? null
+                              : () => _exportClips(plan, origin()),
+                          child: const Text('Export clips'),
+                        ),
                       ),
                     ],
                   ],
@@ -353,6 +367,18 @@ class _HandOffScreenState extends State<HandOffScreen> {
       },
     );
   }
+
+  /// Builds a button that knows where it sits on screen, which is where the
+  /// share sheet points from on an iPad.
+  static Widget _fromHere(Widget Function(Rect? Function() origin) button) =>
+      Builder(
+        builder: (context) => button(() {
+          final box = context.findRenderObject();
+          return box is RenderBox && box.hasSize
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null;
+        }),
+      );
 
   /// The brand's secondary button, greyed when it's off.
   static Widget _secondary({

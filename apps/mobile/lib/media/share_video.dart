@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:path/path.dart' as p;
 import 'package:photo_manager/photo_manager.dart';
@@ -22,17 +23,21 @@ class PhotoManagerVideoSaver implements VideoSaver {
 
 abstract interface class VideoSharer {
   /// Completes once the share sheet has closed, with false when the creator
-  /// closed it without picking anywhere.
-  Future<bool> share(File video);
+  /// closed it without picking anywhere. [origin] is where the sheet points
+  /// from on an iPad.
+  Future<bool> share(File video, {Rect? origin});
 }
 
 class SharePlusVideoSharer implements VideoSharer {
   const SharePlusVideoSharer();
 
   @override
-  Future<bool> share(File video) async {
+  Future<bool> share(File video, {Rect? origin}) async {
     final result = await SharePlus.instance.share(
-      ShareParams(files: [XFile(video.path, mimeType: 'video/mp4')]),
+      ShareParams(
+        files: [XFile(video.path, mimeType: 'video/mp4')],
+        sharePositionOrigin: origin,
+      ),
     );
     // Unavailable means the phone can't say what the creator picked.
     return result.status != ShareResultStatus.dismissed;
@@ -91,6 +96,7 @@ class ShareVideo {
     List<HandOffClip> clips, {
     bool withAudio = true,
     ShareVideoProgress? onProgress,
+    Rect? shareOrigin,
   }) async {
     if (clips.isEmpty) throw const NothingToShare();
 
@@ -125,7 +131,10 @@ class ShareVideo {
     onProgress?.call(ShareVideoStage.saving, 0);
     await _saver.save(video, title: name);
     onProgress?.call(ShareVideoStage.sharing, 0);
-    return (video: video, sent: await _sharer.share(video));
+    return (
+      video: video,
+      sent: await _sharer.share(video, origin: shareOrigin),
+    );
   }
 
   static String _fileName(String title) {

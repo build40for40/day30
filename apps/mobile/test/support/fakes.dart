@@ -297,8 +297,11 @@ class FakeClipSharer implements ClipSharer {
   /// Set to have the creator close the share sheet without picking.
   bool dismiss = false;
 
+  final origins = <Rect?>[];
+
   @override
   Future<bool> share(List<File> files, {Rect? origin}) async {
+    origins.add(origin);
     for (final file in files) {
       if (!file.existsSync()) throw StateError('${file.path} is gone');
     }
@@ -356,10 +359,13 @@ class FakeVideoSharer implements VideoSharer {
   /// Set to have the creator close the share sheet without picking.
   bool dismiss = false;
 
+  final origins = <Rect?>[];
+
   @override
-  Future<bool> share(File video) async {
+  Future<bool> share(File video, {Rect? origin}) async {
     log.add('share');
     shared.add(video.path);
+    origins.add(origin);
     return !dismiss;
   }
 }
