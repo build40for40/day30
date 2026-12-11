@@ -124,6 +124,78 @@ void main() {
     }
   }
 
+  testWidgets('focuses where tapped and locks and unlocks focus', (
+    tester,
+  ) async {
+    camera.supported = (focus: true, zoom: null, exposure: null);
+    await showBox(tester);
+    const tap = Offset(125, 380);
+    await tester.tapAt(tap);
+    await tester.pump();
+
+    expect(camera.focusPoint!.dx, closeTo(tap.dx / 390, 0.001));
+    expect(camera.focusPoint!.dy, closeTo(tap.dy / 844, 0.001));
+    expect(find.byKey(const Key('focus-point')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Lock focus'));
+    await tester.pump();
+    expect(camera.focusLocked, isTrue);
+    expect(find.byTooltip('Unlock focus'), findsOneWidget);
+
+    await tester.tapAt(const Offset(240, 390));
+    await tester.pump();
+    expect(camera.focusPoint!.dx, closeTo(tap.dx / 390, 0.001));
+
+    await tester.tap(find.byTooltip('Unlock focus'));
+    await tester.pump();
+    expect(camera.focusLocked, isFalse);
+    expect(find.byKey(const Key('focus-point')), findsNothing);
+  });
+
+  testWidgets('uses lens ranges and shows the applied zoom and exposure', (
+    tester,
+  ) async {
+    camera.supported = (
+      focus: false,
+      zoom: (min: 1.0, max: 3.0),
+      exposure: (min: -2.0, max: 2.0),
+    );
+    await showBox(tester);
+
+    final zoom = find.byKey(const Key('camera-zoom'));
+    final exposure = find.byKey(const Key('camera-exposure'));
+    expect(tester.widget<Slider>(zoom).min, 1);
+    expect(tester.widget<Slider>(exposure).min, -2);
+    expect(find.byKey(const Key('focus-lock')), findsNothing);
+
+    await tester.tapAt(tester.getTopRight(zoom) + const Offset(-2, 24));
+    await tester.tapAt(tester.getTopRight(exposure) + const Offset(-2, 24));
+    await tester.pump();
+    expect(camera.zoom, 3);
+    expect(camera.exposure, 2);
+    expect(find.text('Zoom 3.0×'), findsOneWidget);
+    expect(find.text('Exposure +2.0 EV'), findsOneWidget);
+  });
+
+  testWidgets('a failed camera adjustment leaves recording available', (
+    tester,
+  ) async {
+    camera.supported = (focus: true, zoom: null, exposure: null);
+    camera.controlError = const ShotCameraException('Focus is unavailable');
+    await showBox(tester);
+
+    await tester.tapAt(const Offset(125, 380));
+    await tester.pump();
+    expect(find.text("Couldn't focus here."), findsOneWidget);
+    expect(find.byKey(const Key('focus-point')), findsNothing);
+    expect(find.byKey(const Key('camera-zoom')), findsNothing);
+    expect(find.byKey(const Key('import-media')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('record-button')));
+    await tester.pump();
+    expect(camera.recording, isTrue);
+  });
+
   testWidgets('shows the shot number, direction and duration', (tester) async {
     await showBox(tester, shot: 1);
 
