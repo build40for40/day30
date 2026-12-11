@@ -263,10 +263,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// An empty box or one with a single clip opens the camera. A box with
-  /// several takes opens the picker.
+  /// An empty box opens the camera. A box with any takes opens the picker,
+  /// even one clip or a clip that has left the camera roll, because that is
+  /// where a take is removed and another added.
   void _openBox(AppDatabase db, Template template, ShotBox box) {
-    if (box.takes < 2) {
+    if (!box.filled) {
       _film(db, box.shot);
       return;
     }
