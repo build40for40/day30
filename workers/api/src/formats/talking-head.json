@@ -1,0 +1,13 @@
+{
+  "id": "talking-head",
+  "version": 1,
+  "name": "Talking head",
+  "summary": "You, the camera and one clear idea.",
+  "flavour": "lilac",
+  "shots": [
+    { "title": "Hook line to camera", "description": "One line, straight to camera, that stops the scroll.", "seconds": 3, "anchor": "hook", "motion": "still", "place": "indoor" },
+    { "title": "The problem, in your words", "description": "Say what's going wrong, the way you'd tell a friend.", "seconds": 15, "anchor": "middle", "motion": "still", "place": "indoor" },
+    { "title": "Three points, a breath each", "description": "Walk and talk through three quick points, one breath each.", "seconds": 30, "anchor": "middle", "motion": "moving", "place": "outdoor" },
+    { "title": "Sign-off and what's next", "description": "Wrap up and tell them the one thing to do next.", "seconds": 12, "anchor": "ending", "motion": "still", "place": "outdoor" }
+  ]
+}

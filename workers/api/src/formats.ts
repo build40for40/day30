@@ -1,4 +1,6 @@
 import dayInTheLife from "./formats/day-in-the-life.json";
+import talkingHead from "./formats/talking-head.json";
+import voiceOver from "./formats/voice-over.json";
 
 export interface FormatShot {
   title: string;
@@ -21,4 +23,4 @@ export interface Format {
 }
 
 /** Every format the app can pick from, in the order the picker shows them. */
-export const formats = [dayInTheLife] as Format[];
+export const formats = [dayInTheLife, voiceOver, talkingHead] as Format[];
