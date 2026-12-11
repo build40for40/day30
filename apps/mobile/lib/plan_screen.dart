@@ -267,13 +267,7 @@ class _PickedTemplate extends StatelessWidget {
         children: [
           Text(
             template.name.toUpperCase(),
-            style: TextStyle(
-              fontSize: 34,
-              height: 1,
-              letterSpacing: -0.68,
-              fontWeight: FontWeight.w800,
-              color: flavour.ink,
-            ),
+            style: Brand.posterTitle.copyWith(color: flavour.ink),
           ),
           const SizedBox(height: 12),
           Text(

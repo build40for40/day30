@@ -156,13 +156,7 @@ class SummaryBar extends StatelessWidget {
         children: [
           Text(
             title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 34,
-              height: 1,
-              letterSpacing: -0.68,
-              fontWeight: FontWeight.w800,
-              color: flavour.ink,
-            ),
+            style: Brand.posterTitle.copyWith(color: flavour.ink),
           ),
           const SizedBox(height: 16),
           Semantics(
