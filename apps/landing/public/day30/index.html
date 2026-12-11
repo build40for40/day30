@@ -14,7 +14,7 @@
       * { box-sizing: border-box; min-width: 0; }
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-      body { margin: 0; background: var(--white); color: var(--clapper); font: 400 var(--text-body)/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+      body { container-type: inline-size; margin: 0; background: var(--white); color: var(--clapper); font: 400 var(--text-body)/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
       main { max-width: 1120px; margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
       a { color: inherit; }
       img { height: auto; }
@@ -27,9 +27,9 @@
       /* Halftone: a dot screen in the flavour's ink, fading out, like a magazine print */
       .dots { position: absolute; pointer-events: none; background-image: radial-gradient(currentColor 28%, transparent 32%); background-size: 9px 9px; opacity: 0.16; }
 
-      .hero { position: relative; overflow: hidden; margin-inline: calc(50% - 50vw); border-radius: 0; background: var(--flavour-tint); color: var(--flavour-ink); padding: var(--space-6) var(--space-4) var(--space-5); display: grid; gap: var(--space-5); grid-template-areas: "copy" "phone" "reset" "steps"; }
+      .hero { position: relative; overflow: hidden; margin-inline: calc(50% - 50cqw); border-radius: 0; background: var(--flavour-tint); color: var(--flavour-ink); padding: var(--space-6) var(--space-4) var(--space-5); display: grid; gap: var(--space-5); grid-template-areas: "copy" "phone" "reset" "steps"; }
       .hero .dots { inset: 30% -20% -10% 30%; -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); }
-      .hero > * { position: relative; z-index: 1; }
+      .hero > :not(.dots) { position: relative; z-index: 1; }
       .copy { grid-area: copy; }
       .hero h1 { margin: 0; font: 800 clamp(36px, 9.6vw, 64px)/0.94 var(--font-poster); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; }
       .sub { margin: var(--space-4) 0 0; max-width: 44ch; font-size: 17px; font-weight: 500; text-wrap: pretty; }
@@ -188,7 +188,7 @@
       }
       @media (min-width: 900px) {
         .hero { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy phone" "steps phone"; column-gap: 0; row-gap: var(--space-5); align-items: start; }
-        .copy, .steps { margin-left: max(var(--space-6), calc(50vw - 560px + var(--space-4))); margin-right: var(--space-7); }
+        .copy, .steps { margin-left: max(var(--space-6), calc(50cqw - 560px + var(--space-4))); margin-right: var(--space-7); }
         .copy { align-self: end; padding-top: var(--space-7); }
         .steps { align-self: start; margin-bottom: var(--space-7); }
         .stage { margin: 0; align-self: stretch; padding: 72px 48px 112px; }
