@@ -1,17 +1,51 @@
 # Day 30
 
-A 40 for 40 phone app, built with guest Ghita. Day 30 of [40 for 40](https://build40for40.com), built live on Twitch from London.
+A 40 for 40 phone app, built with guest Ghita. Day 30 of [40 for 40](https://build40for40.com), built live on Twitch from London. A Flutter app for iOS and Android, the Cloudflare Worker it talks to, and a landing page.
 
-## Develop
+## Layout
+
+```
+apps/landing/         the landing page at build40for40.com/day30/
+apps/mobile/          Flutter app: one screen that asks the Worker for a greeting, plus a test panel that moves the app's clock
+workers/api/          Worker at build40for40.com/day30/api: GET /day30/api/v1/greeting
+scripts/              android-keystore.sh: makes the release keystore and sets its repo secrets
+```
+
+## Setup
 
 ```sh
-pnpm install
-pnpm dev        # the landing page, at http://localhost:8787/day30/
+brew install pnpm                      # version pinned in package.json
+brew install --cask flutter            # version pinned in apps/mobile/pubspec.yaml
+pnpm install                           # every JS and TS package, from the repo root
+(cd apps/mobile && flutter pub get)
+cp workers/api/.dev.vars.example workers/api/.dev.vars
 ```
+
+iOS builds need full Xcode (plus CocoaPods); Android builds need Android Studio or the Android SDK with Java 17. Without either, `flutter test` still runs and CI builds both platforms.
+
+## Run it locally
+
+```sh
+pnpm dev                                                                  # the landing page, at http://localhost:8787/day30/
+cd workers/api && pnpm dev                                                # the API, on :8787
+cd apps/mobile && flutter run --dart-define=API_BASE=http://localhost:8787/day30/api/v1
+```
+
+- **iOS simulator:** `localhost` reaches the Mac.
+- **Android emulator:** use `10.0.2.2` instead of `localhost`.
+- **A real phone on the same Wi-Fi:** run `pnpm dev --ip 0.0.0.0` and use the Mac's LAN address.
+
+Without `API_BASE` the app talks to production.
 
 ## Deploy
 
-Live at https://build40for40.com/day30/. Merging to `main` deploys it, and every pull request gets a preview link in a comment.
+Merging to `main` deploys the API (when it changed) and then the landing page, and every pull request gets a preview link for the landing page in a comment.
+
+## Getting it on phones
+
+- **Android:** open the latest GitHub Release and install `day30-<version>-arm64-v8a.apk` (allow installs from unknown sources). Each new release installs over the last.
+- **Signing, once per repo:** `scripts/android-keystore.sh build40for40/day30` makes the release keystore in `~/.android/` and sets the four `ANDROID_*` repo secrets. Keep the file and its password in the team's password manager.
+- **iOS:** the unsigned build only proves it compiles; it can't be installed. Signing and store upload aren't wired yet.
 
 ## Licence
 
