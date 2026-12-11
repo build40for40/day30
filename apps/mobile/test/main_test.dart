@@ -7,10 +7,14 @@ import 'package:day30/auth/workos_client.dart';
 import 'package:day30/clock.dart';
 import 'package:day30/data/creator_database.dart';
 import 'package:day30/data/database.dart';
+import 'package:day30/data/recent_videos.dart';
+import 'package:day30/data/shot_camera.dart';
+import 'package:day30/data/speech.dart';
 import 'package:day30/format_plan.dart';
-import 'package:drift/native.dart';
 import 'package:day30/main.dart';
+import 'package:day30/phone.dart';
 import 'package:day30/shot_reminders.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -82,6 +86,11 @@ void main() {
       clock: Clock(phone: () => now),
       database: database,
       reminders: reminders,
+      phone: Phone(
+        speech: FakeSpeech.new,
+        camera: FakeShotCamera.new,
+        recents: FakeRecentVideos(),
+      ),
     );
   }
 
@@ -144,6 +153,8 @@ void main() {
 
     await tester.tap(find.text('Day in the life'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Shot reminders'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save reminders'));
@@ -177,7 +188,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('template-day-in-the-life')));
     await tester.pumpAndSettle();
+    expect(find.text('Build my shots'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     expect(find.text('0 of 3 shots'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('hand-off'))).enabled,
+      isFalse,
+    );
 
     await tester.tap(find.byKey(const Key('test-panel')));
     await tester.pumpAndSettle();

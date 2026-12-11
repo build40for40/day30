@@ -47,7 +47,7 @@ The Worker makes one structured Claude request with short format guides derived 
 
 ## Day-in-the-life reminders
 
-Pick **Day in the life**, or tap **Use these shots** on a Day-in-the-life Format Scraper plan. On the grid, open **Shot reminders**, choose the shoot date and the shots to be reminded about, and save. You can edit every suggested time. On the first save, allow notifications on the phone.
+Pick **Day in the life** and finish or skip the voice plan. You can also tap **Use these shots** on a Day-in-the-life Format Scraper plan. On the grid, open **Shot reminders**, choose the shoot date and the shots to be reminded about, and save. You can edit every suggested time. On the first save, allow notifications on the phone.
 
 The phone schedules these alerts locally. Tapping one opens its shot, and filling a shot clears its pending reminder. Clear the checkboxes and save to remove the project's reminders. Signing out cancels the creator's pending alerts. Save the reminders again after signing back in to resume them.
 
