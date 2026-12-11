@@ -35,6 +35,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>So you can film each shot on your list without leaving the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So the takes you film have sound.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>So the takes you film land straight in your camera roll.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
