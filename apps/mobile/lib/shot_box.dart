@@ -85,6 +85,14 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
   String? _status;
   String? _problem;
   Timer? _stopTimer;
+  CameraControls? _controls;
+  Offset? _focusPoint;
+  bool _focusLocked = false;
+  double _zoom = 1;
+  double _exposure = 0;
+  bool _adjusting = false;
+
+  bool get _canAdjust => _camera == _Camera.ready && !_occupied && !_adjusting;
 
   @override
   void initState() {
@@ -117,7 +125,13 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
 
   Future<void> _useCamera(Future<void> Function() action) async {
     final ask = ++_cameraAsk;
-    setState(() => _camera = _Camera.opening);
+    setState(() {
+      _camera = _Camera.opening;
+      _controls = null;
+      _focusPoint = null;
+      _focusLocked = false;
+      _adjusting = false;
+    });
     _Camera result;
     try {
       await action();
@@ -127,6 +141,55 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
     }
     if (!mounted || ask != _cameraAsk) return;
     setState(() => _camera = result);
+    if (result == _Camera.ready) {
+      final controls = await widget.camera.controls();
+      if (!mounted || ask != _cameraAsk) return;
+      setState(() {
+        _controls = controls;
+        _zoom = _within(1, controls.zoom);
+        _exposure = _within(0, controls.exposure);
+      });
+    }
+  }
+
+  static double _within(double value, CameraRange? range) =>
+      range == null ? value : value.clamp(range.min, range.max);
+
+  Future<void> _adjust<T>(
+    Future<T> Function() change,
+    void Function(T) apply,
+    String errorMessage,
+  ) async {
+    if (!_canAdjust) return;
+    final ask = _cameraAsk;
+    setState(() => _adjusting = true);
+    try {
+      final value = await change();
+      if (!mounted || ask != _cameraAsk) return;
+      setState(() {
+        apply(value);
+        _problem = null;
+      });
+    } on Exception {
+      if (!mounted || ask != _cameraAsk) return;
+      setState(() => _problem = errorMessage);
+    } finally {
+      if (mounted && ask == _cameraAsk) setState(() => _adjusting = false);
+    }
+  }
+
+  void _focus(Offset point) => _adjust(
+    () => widget.camera.focusAt(point),
+    (_) => _focusPoint = point,
+    "Couldn't focus here.",
+  );
+
+  void _toggleFocusLock() {
+    final locked = !_focusLocked;
+    _adjust(() => widget.camera.setFocusLocked(locked), (_) {
+      _focusLocked = locked;
+      if (!locked) _focusPoint = null;
+    }, "Couldn't change focus lock.");
   }
 
   Future<void> _loadRoll() async {
@@ -305,7 +368,12 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
       case _Camera.ready:
         return KeyedSubtree(
           key: const Key('camera-preview'),
-          child: widget.camera.preview(),
+          child: widget.camera.preview(
+            onFocus: _canAdjust && _controls?.focus == true && !_focusLocked
+                ? _focus
+                : null,
+            focusPoint: _focusPoint,
+          ),
         );
       case _Camera.opening:
         return const Center(
@@ -479,12 +547,58 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
                   ),
                 ),
               ),
+              if (_camera == _Camera.ready && _controls?.zoom != null)
+                _cameraSlider(
+                  label: 'Zoom',
+                  format: (value) => '${value.toStringAsFixed(1)}×',
+                  range: _controls!.zoom!,
+                  value: _zoom,
+                  onCommit: (value) => _adjust(
+                    () async {
+                      await widget.camera.setZoom(value);
+                      return value;
+                    },
+                    (value) => _zoom = value,
+                    "Couldn't change zoom.",
+                  ),
+                ),
+              if (_camera == _Camera.ready && _controls?.exposure != null)
+                _cameraSlider(
+                  label: 'Exposure',
+                  format: (value) =>
+                      '${value > 0 ? '+' : ''}${value.toStringAsFixed(1)} EV',
+                  range: _controls!.exposure!,
+                  value: _exposure,
+                  onCommit: (value) => _adjust(
+                    () => widget.camera.setExposure(value),
+                    (value) => _exposure = value,
+                    "Couldn't change exposure.",
+                  ),
+                ),
               const SizedBox(height: 8),
               if (canFilm)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 80),
+                    SizedBox(
+                      width: 80,
+                      child:
+                          _camera == _Camera.ready && _controls?.focus == true
+                          ? Center(
+                              child: IconButton(
+                                key: const Key('focus-lock'),
+                                tooltip: _focusLocked
+                                    ? 'Unlock focus'
+                                    : 'Lock focus',
+                                isSelected: _focusLocked,
+                                color: Brand.white,
+                                selectedIcon: const Icon(Icons.lock_rounded),
+                                icon: const Icon(Icons.lock_open_rounded),
+                                onPressed: _canAdjust ? _toggleFocusLock : null,
+                              ),
+                            )
+                          : null,
+                    ),
                     RecordButton(
                       filming: _filming,
                       onPressed: _camera != _Camera.ready || _occupied
@@ -525,6 +639,20 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
       ),
     );
   }
+
+  Widget _cameraSlider({
+    required String label,
+    required String Function(double) format,
+    required CameraRange range,
+    required double value,
+    required ValueChanged<double> onCommit,
+  }) => _CameraSlider(
+    label: label,
+    format: format,
+    range: range,
+    value: value,
+    onCommit: _canAdjust ? onCommit : null,
+  );
 
   Widget _strip(BuildContext context) {
     final importTile = _ImportTile(
@@ -585,6 +713,71 @@ class _ShotBoxScreenState extends State<ShotBoxScreen> {
 
 /// Clapper fading to clear behind [child], starting at [from], so white
 /// type reads on any footage. Taps go through it.
+class _CameraSlider extends StatefulWidget {
+  const _CameraSlider({
+    required this.label,
+    required this.format,
+    required this.range,
+    required this.value,
+    this.onCommit,
+  });
+
+  final String label;
+  final String Function(double) format;
+  final CameraRange range;
+  final double value;
+  final ValueChanged<double>? onCommit;
+
+  @override
+  State<_CameraSlider> createState() => _CameraSliderState();
+}
+
+class _CameraSliderState extends State<_CameraSlider> {
+  double? _dragValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _dragValue ?? widget.value;
+    final readout = '${widget.label} ${widget.format(value)}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Brand.margin),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 124,
+            child: ExcludeSemantics(
+              child: Text(
+                readout,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: Brand.white),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Slider(
+              key: ValueKey('camera-${widget.label.toLowerCase()}'),
+              min: widget.range.min,
+              max: widget.range.max,
+              value: value.clamp(widget.range.min, widget.range.max),
+              activeColor: Brand.white,
+              inactiveColor: Brand.silver,
+              semanticFormatterCallback: (value) =>
+                  '${widget.label} ${widget.format(value)}',
+              onChanged: widget.onCommit == null
+                  ? null
+                  : (value) => setState(() => _dragValue = value),
+              onChangeEnd: (value) {
+                setState(() => _dragValue = null);
+                widget.onCommit?.call(value);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Scrim extends StatelessWidget {
   const _Scrim({required this.from, required this.child});
 
