@@ -327,7 +327,8 @@ class _TakeTileState extends State<TakeTile> {
                 Positioned(
                   left: 8,
                   top: 8,
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 20,
@@ -342,7 +343,7 @@ class _TakeTileState extends State<TakeTile> {
                           color: Brand.white,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,

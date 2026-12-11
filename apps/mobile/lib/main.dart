@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'camera_grid.dart';
 import 'auth/auth_browser.dart';
 import 'auth/auth_controller.dart';
 import 'auth/session_tokens.dart';
@@ -15,6 +18,7 @@ import 'data/formats_repository.dart';
 import 'data/media_repository.dart';
 import 'data/memories_repository.dart';
 import 'data/project_plan.dart';
+import 'data/reminders.dart';
 import 'data/shot_takes.dart';
 import 'data/projects_repository.dart';
 import 'data/test_fills.dart';
@@ -135,7 +139,6 @@ class SignInScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(actions: [DebugButton(clock: clock)]),
       body: SafeArea(
@@ -149,7 +152,10 @@ class SignInScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Shotlist', style: text.headlineMedium),
+                      Text(
+                        'Shotlist',
+                        style: Brand.posterTitle.copyWith(color: Brand.clapper),
+                      ),
                       const SizedBox(height: 8),
                       const Text(
                         'Sign in to see your templates and shot lists.',
@@ -224,6 +230,92 @@ enum _Step { plan, grid, handOff }
 class _HomeScreenState extends State<HomeScreen> {
   ({int projectId, Template template})? _open;
   _Step _step = _Step.grid;
+  late final Reminders _reminders = widget.phone.reminders();
+  StreamSubscription<ReminderTap>? _taps;
+
+  @override
+  void initState() {
+    super.initState();
+    _taps = _reminders.taps.listen(_openReminder);
+  }
+
+  @override
+  void dispose() {
+    _taps?.cancel();
+    super.dispose();
+  }
+
+  ShotReminders? get _shotReminders {
+    final db = widget.database.current;
+    return db == null
+        ? null
+        : ShotReminders(
+            _reminders,
+            ProjectsRepository(db, widget.clock),
+            widget.clock,
+          );
+  }
+
+  /// Books the open project's reminders again. A phone that refuses is not
+  /// worth stopping the creator for.
+  Future<void> _rebook(int projectId) async {
+    try {
+      await _shotReminders?.book(projectId);
+    } on Object {
+      // The grid works without reminders.
+    }
+  }
+
+  /// A tapped reminder opens its shot's box when its project is the open one.
+  Future<void> _openReminder(ReminderTap tap) async {
+    final db = widget.database.current;
+    final open = _open;
+    if (db == null || open == null || open.projectId != tap.projectId) return;
+    final shots = await ProjectsRepository(
+      db,
+      widget.clock,
+    ).shots(tap.projectId);
+    final shot = shots.where((shot) => shot.id == tap.shotId).firstOrNull;
+    if (shot == null || !mounted) return;
+    setState(() => _step = _Step.grid);
+    await _film(db, shot);
+  }
+
+  Future<void> _signOut() async {
+    final open = _open;
+    if (open != null) {
+      try {
+        await _shotReminders?.cancel(open.projectId);
+      } on Object {
+        // Signing out matters more than a stray reminder.
+      }
+    }
+    await widget.auth.signOut();
+  }
+
+  void _openCamera(AppDatabase db, int projectId, Template template) {
+    final phone = widget.phone;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => CameraGridScreen(
+          key: ValueKey(projectId),
+          projects: ProjectsRepository(db, widget.clock),
+          media: MediaRepository(db, phone.cameraRoll, widget.clock),
+          projectId: projectId,
+          template: template,
+          camera: phone.camera(),
+          thumbnails: phone.thumbnails,
+          onOpenTakes: (box) => _openBox(db, template, box),
+          onHandOff: () {
+            Navigator.of(context).pop();
+            setState(() => _step = _Step.handOff);
+          },
+          onOpenSettings: phone.recents.openSettings,
+          onBack: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
 
   /// Carries on with the template's unfinished project, or starts one and
   /// asks for the day's plan first.
@@ -235,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _open = (projectId: projectId, template: template);
       _step = project == null ? _Step.plan : _Step.grid;
     });
+    await _rebook(projectId);
   }
 
   void _back() {
@@ -247,9 +340,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _film(AppDatabase db, Shot shot) {
+  Future<void> _film(AppDatabase db, Shot shot) async {
     final phone = widget.phone;
-    return Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => ShotBoxScreen(
           shot: shot,
@@ -261,6 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    await _rebook(shot.projectId);
   }
 
   /// An empty box opens the camera. A box with any takes opens the picker,
@@ -326,14 +420,28 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: 'Empty the last box',
                     run: () => fills.emptyLast(open.projectId),
                   ),
+                  ...?switch (_shotReminders) {
+                    final reminders? => reminderTestTools(
+                      reminders,
+                      open.projectId,
+                    ),
+                    null => null,
+                  },
                 ],
               ],
             ),
+            if (open != null && db != null && _step == _Step.grid)
+              IconButton(
+                key: const Key('open-camera'),
+                tooltip: 'Film with the grid on screen',
+                icon: const Icon(Icons.videocam_rounded),
+                onPressed: () => _openCamera(db, open.projectId, open.template),
+              ),
             IconButton(
               key: const Key('sign-out'),
               tooltip: 'Sign out',
-              icon: const Icon(Icons.logout),
-              onPressed: widget.auth.signOut,
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: _signOut,
             ),
           ],
         ),

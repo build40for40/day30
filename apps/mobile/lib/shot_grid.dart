@@ -298,7 +298,7 @@ class ShotBoxTile extends StatelessWidget {
                             if (box.filled)
                               _Tick(ink: wears.ink)
                             else if (next)
-                              _NextTag(flavour: wears),
+                              _NextTag(flavour: wears, onTint: hook),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -438,7 +438,10 @@ class _Tick extends StatelessWidget {
 }
 
 class _NextTag extends StatelessWidget {
-  const _NextTag({required this.flavour});
+  const _NextTag({required this.flavour, this.onTint = false});
+
+  /// Whether the box behind is already the tint, as the hook's is.
+  final bool onTint;
 
   final Flavour flavour;
 
@@ -447,7 +450,7 @@ class _NextTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: ShapeDecoration(
-        color: flavour.tint,
+        color: onTint ? Brand.white : flavour.tint,
         shape: const StadiumBorder(),
       ),
       child: Text(

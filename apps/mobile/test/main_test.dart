@@ -8,6 +8,7 @@ import 'package:day30/clock.dart';
 import 'package:day30/data/creator_database.dart';
 import 'package:day30/data/database.dart';
 import 'package:drift/native.dart';
+import 'package:day30/data/reminders.dart';
 import 'package:day30/data/speech.dart';
 import 'package:day30/main.dart';
 import 'package:day30/phone.dart';
@@ -101,6 +102,7 @@ void main() {
         cameraRoll: cameraRoll,
         thumbnails: FakeTakeThumbnails(),
         speech: FakeSpeech.new,
+        reminders: FakeReminders.new,
       ),
     );
   }
