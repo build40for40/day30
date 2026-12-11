@@ -12,10 +12,14 @@ const clockSteps = [
   ('1 day', Duration(days: 1)),
 ];
 
+/// Something extra to try from the test panel, like sharing a video.
+typedef TestTool = ({String label, Future<void> Function() run});
+
 class DebugButton extends StatelessWidget {
-  const DebugButton({super.key, required this.clock});
+  const DebugButton({super.key, required this.clock, this.tools = const []});
 
   final Clock clock;
+  final List<TestTool> tools;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,7 @@ class DebugButton extends StatelessWidget {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (_) => DebugPanel(clock: clock),
+        builder: (_) => DebugPanel(clock: clock, tools: tools),
       ),
     );
   }
@@ -62,9 +66,10 @@ class TestClockBanner extends StatelessWidget {
 }
 
 class DebugPanel extends StatelessWidget {
-  const DebugPanel({super.key, required this.clock});
+  const DebugPanel({super.key, required this.clock, this.tools = const []});
 
   final Clock clock;
+  final List<TestTool> tools;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +109,23 @@ class DebugPanel extends StatelessWidget {
                   ),
                 ],
               ),
+              if (tools.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final tool in tools)
+                      OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          tool.run();
+                        },
+                        child: Text(tool.label),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         );

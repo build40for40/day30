@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:photo_manager/photo_manager.dart';
 
 import 'api.dart';
 import 'auth/auth_browser.dart';
@@ -9,9 +11,14 @@ import 'auth/token_store.dart';
 import 'auth/workos_client.dart';
 import 'clock.dart';
 import 'config.dart';
+import 'data/camera_roll.dart';
 import 'data/creator_database.dart';
+import 'data/database.dart';
 import 'data/formats_repository.dart';
+import 'data/projects_repository.dart';
 import 'debug_panel.dart';
+import 'media/share_video.dart';
+import 'media/video_stitcher.dart';
 import 'template_picker.dart';
 import 'theme.dart';
 
@@ -200,7 +207,10 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          DebugButton(clock: clock),
+          DebugButton(
+            clock: clock,
+            tools: [if (db != null) _shareVideoTool(context, db)],
+          ),
           IconButton(
             key: const Key('sign-out'),
             tooltip: 'Sign out',
@@ -227,4 +237,34 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  TestTool _shareVideoTool(BuildContext context, AppDatabase db) => (
+    label: 'Share video of the latest project',
+    run: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      void say(String message) => messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      final projects = ProjectsRepository(db, clock);
+      final project = await projects.latest();
+      if (project == null) return say('No project yet. Pick a template first.');
+      if (!(await PhotoManager.requestPermissionExtend()).hasAccess) {
+        return say("Shotlist can't see the camera roll.");
+      }
+      say('Stitching "${project.title}"...');
+      try {
+        await ShareVideo(
+          projects: projects,
+          cameraRoll: const PhotoManagerCameraRoll(),
+          stitcher: _stitcher,
+          tempDir: getTemporaryDirectory,
+        ).share(project);
+        messenger.hideCurrentSnackBar();
+      } on Exception catch (e) {
+        say("Couldn't share it: $e");
+      }
+    },
+  );
 }
+
+final _stitcher = MethodChannelVideoStitcher();

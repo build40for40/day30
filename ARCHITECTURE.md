@@ -121,7 +121,14 @@ Both are hardware accelerated and add nothing to the app's size. Each take is:
 
 - **cut to its shot's duration,** from the start of the take, so a 3 second hook stays 3 seconds,
 - **cropped to fill 1080 by 1920,** since clips from the camera roll come in any size and rotation,
-- **encoded as H.264 at 30fps,** which every app accepts. iPhones record HEVC by default.
+- **encoded as H.264 at 30fps,** which every app accepts. iPhones record HEVC by default. On iOS the video composition renders every take at 30fps. On Android a `FrameDropEffect` brings 60fps takes down to 30, but can't add frames, so a 24fps take stays 24.
+- **tone mapped to SDR,** since iPhones film HDR and H.264 here is SDR: Rec. 709 colour on the iOS video composition, `HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL` on Android.
+
+Sound is kept, with a `withAudio` flag to drop it if Share video goes silent for voice overs. A take without sound gets silence on Android, and a gap in the sound track on iOS.
+
+The channel is `day30/video_stitcher`. Dart calls `stitch` with `id` (an int naming the job), `clips` (a list of `{path, seconds}`, where `seconds` is null to keep the whole take), `outputPath` and `withAudio`, and gets the output path back, or a `stitch_failed` error. While it works, native calls `progress` with `{id, fraction}`, from 0 to 1.
+
+The `ShareVideo` service (`lib/media/share_video.dart`) reads the chosen takes in grid order, loads each original through `CameraRoll.file`, stitches into the temporary folder, saves the result with `photo_manager` and shares it with `share_plus`. A take gone from the camera roll stops it before anything is stitched, naming the shot. Until the hand off screen exists, the test panel can run it on the newest project.
 
 iCloud-only originals are downloaded first, with progress. The finished video is saved to the camera roll and then shared, so it's still there if the creator closes the share sheet. It's the one video the app makes rather than points at.
 

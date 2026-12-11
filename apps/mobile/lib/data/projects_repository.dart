@@ -184,4 +184,11 @@ class ProjectsRepository {
         ),
     ];
   }
+
+  /// The newest project, or null when there are none.
+  Future<Project?> latest() =>
+      (_db.select(_db.projects)
+            ..orderBy([(p) => OrderingTerm.desc(p.id)])
+            ..limit(1))
+          .getSingleOrNull();
 }

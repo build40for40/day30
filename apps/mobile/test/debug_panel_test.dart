@@ -33,4 +33,30 @@ void main() {
     expect(clock.skew, Duration.zero);
     expect(find.byKey(const Key('test-clock')), findsNothing);
   });
+
+  testWidgets('a test tool closes the panel and runs', (tester) async {
+    var runs = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              DebugButton(
+                clock: Clock(phone: () => DateTime(2026, 12, 11, 9)),
+                tools: [(label: 'Share video', run: () async => runs++)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('test-panel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share video'));
+    await tester.pumpAndSettle();
+
+    expect(runs, 1);
+    expect(find.text('Test panel'), findsNothing);
+  });
 }

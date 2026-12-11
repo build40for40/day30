@@ -124,4 +124,12 @@ void main() {
       ('Hook', 'ph-hook-2'),
     ]);
   });
+
+  test('finds the newest project', () async {
+    expect(await projects.latest(), isNull);
+    await project(['Hook']);
+    final newest = await project(['Hook']);
+
+    expect((await projects.latest())!.id, newest);
+  });
 }
