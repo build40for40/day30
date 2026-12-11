@@ -12,6 +12,26 @@ abstract final class Brand {
   static const panelRadius = 20.0;
   static const rowRadius = 12.0;
   static const margin = 16.0;
+
+  /// Everything is set in Inter (400, 500, 600) except poster titles.
+  static const fontFamily = 'Inter';
+
+  /// Poster titles only, never body text.
+  static const posterFontFamily = 'Inter Tight';
+
+  /// The poster title: Inter Tight 800 at 34px, tracked in by 0.02em, set
+  /// solid. Caps are the caller's job (`toUpperCase`), and so is the colour:
+  /// `Brand.posterTitle.copyWith(color: flavour.ink)`.
+  static const posterTitle = TextStyle(
+    fontFamily: posterFontFamily,
+    fontSize: 34,
+    height: 1,
+    letterSpacing: -0.68,
+    fontWeight: FontWeight.w800,
+    // Inter Tight ships as one variable file, so name the weight on its
+    // axis too.
+    fontVariations: [FontVariation('wght', 800)],
+  );
 }
 
 /// An accent in its three strengths: [pop] for small marks and progress,
