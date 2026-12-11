@@ -101,13 +101,21 @@ Memories are a few KB, so sending them with every call is cheap. The cost is tha
 
 ## Handing off to editors
 
-Once every shot has a chosen take, the creator hands the project to an editor. None of these needs a server:
+Once every shot has a chosen take, the creator hands the project to an editor.
 
-- **An album per project:** the chosen takes go into a camera roll album named after the project, like "Day in the life, 11 Dec", and the creator opens it from CapCut's media picker. Whether CapCut keeps the album's order needs checking on a phone.
-- **TikTok Share Kit:** sends several videos to TikTok. On Android, TikTok stitches them into one video to edit there. It needs a TikTok developer app.
-- **The share sheet:** sends the chosen takes, in order, to any app that accepts them. Whether CapCut accepts several videos this way needs checking.
+**CapCut has no way in for other apps.** There's no public API, SDK, URL scheme or developer programme, and the mobile app can't import a project file ([CapCut help](https://www.capcut.com/help/import-a-previous-project-into-the-current-project)). The direct integrations that do exist (CapCut in ChatGPT, Google Photos' "Edit in CapCut") are partnerships. So we hand over the clips and make finding them in CapCut easy, rather than building a CapCut project.
 
-There's no public CapCut import API that we know of. A separate piece of research into CapCut and ByteDance's APIs will decide what we build here.
+In the order we'll build them:
+
+1. **An album per project.** The chosen takes go, in shot order, into a camera roll album named after the project, like "Day in the life, 11 Dec". The app then opens CapCut and shows a checklist of shot names, durations and the script, with the script copied to the clipboard. CapCut's picker may sort by creation date rather than album order, which only matches when the takes were filmed in shot order. This works on both platforms with no approvals.
+2. **The share sheet.** Sends every chosen take, in order, through `share_plus` (`ACTION_SEND_MULTIPLE` on Android), to whichever app the creator picks. It's unproven whether CapCut accepts several videos this way. On Android, TikTok documents this same intent aimed at its package: it takes the videos and stitches them into one to edit in TikTok, with no SDK or developer app ([TikTok Share Kit, Android](https://developers.tiktok.com/doc/share-kit-android-quickstart-v2)).
+3. **A CapCut template per format.** We can't preload clips, but approved creators can publish templates through CapCut's [Template Creator Program](https://www.capcut.com/partners/template-creator-gb), and a template link opens straight into CapCut on the phone, where "Use template" lets the creator drop in a clip per slot. Since we define the formats, each one could have a matching template, with its slots matching the shot list. The app's effort is a link. The catches are that approval takes time and that slot durations are fixed, so it's worth applying early.
+4. **TikTok Share Kit SDK, later.** The only way to send several videos into TikTok on iOS (up to 12, passed as camera roll ids, which suits us). It needs a platform channel, a Universal Link, and TikTok's app review, which may want the app on the App Store first ([TikTok Share Kit, iOS](https://developers.tiktok.com/doc/share-kit-ios-quickstart-v2)).
+
+We're skipping:
+- **Writing CapCut draft files:** the format is reverse-engineered, desktop only, encrypted in newer versions, and CapCut's [terms](https://www.capcut.com/clause/terms-of-service) forbid it.
+- **BytePlus Video Editor SDK:** it puts a full editor in the app, which we're not doing, and it's licensed through sales.
+- **TikTok Content Posting API:** it needs a server upload and takes one video at a time.
 
 ## What we're not using, and why
 
@@ -123,6 +131,7 @@ There's no public CapCut import API that we know of. A separate piece of researc
 
 - `AssetEntity.fromId` still finds a take after the app restarts, and after the video is edited in Photos.
 - What iOS limited access lets us see, including takes the app saved itself.
-- Whether CapCut's media picker keeps an album's order, and whether CapCut takes several videos from the share sheet.
+- Whether CapCut's media picker keeps an album's order, and whether CapCut takes several videos from the share sheet (on Android, `adb shell pm query-activities -a android.intent.action.SEND_MULTIPLE -t video/mp4` lists who does).
+- Whether TikTok keeps the order of videos shared to it.
 - Downloading an iCloud-only original before a handoff.
 - Reminders still fire after the phone restarts and when the app has been closed.

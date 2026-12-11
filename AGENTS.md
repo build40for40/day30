@@ -93,7 +93,7 @@ From "Day 30 - plan & brief" on Superthread.
 
 - Beginners or advanced creators? The team leaned towards saving time for both, though advanced creators with their own system may not need it.
 - One format or three for the MVP.
-- How to hand clips to CapCut: there's no public import API that we know of.
+- Whether to apply to CapCut's Template Creator Program, so each format can have a matching template (see "Handing off to editors" in [`ARCHITECTURE.md`](ARCHITECTURE.md)).
 - Someone for UX and branding (screens and skinning).
 
 ### Next steps
