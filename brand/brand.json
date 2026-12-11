@@ -383,11 +383,11 @@
       },
       {
         "name": "Shot box",
-        "spec": "One per shot, three across in shot order, 8px gaps, 4:5, 12px corners. Shot number at the top and two lines of direction in Inter 13 Medium, then duration on the left and clip count on the right in Meta. Empty is White with a 1.5px dashed Graphite border. Next to film is White with a 2px solid border in the format's ink and a Next tag. Filled is the format's tint with ink text and an ink tick badge, so the grid fills with colour as the day goes. A missing clip is Lemon tint with Lemon ink: Clip missing, tap to refill"
+        "spec": "One per shot, three across in shot order, 8px gaps, 4:5, 12px corners. Shot number at the top and two lines of direction in Inter 13 Medium, then duration on the left and clip count on the right in Meta. Empty is White with a 1.5px dashed Graphite border. Next to film is White with a 2px solid border in the format's ink and a Next tag. Filled shows the chosen take as a thumbnail, cropped to fill, inside a 4px frame of the format's tint with 9px inner corners. The shot number sits on it in a White pill, the ink tick badge (with a 2px White ring) top right, and duration and take count in ink under it. The direction is hidden once filled. By evening the grid reads like an Instagram grid of the day. A missing clip is Lemon tint with Lemon ink: Clip missing, tap to refill"
       },
       {
         "name": "Hook box",
-        "spec": "Always box 1, in every format. Strawberry tint with Strawberry ink, empty or filled. Empty adds a 1.5px dashed Strawberry ink border"
+        "spec": "Always box 1, in every format. Strawberry tint and ink: empty adds a 1.5px dashed Strawberry ink border, filled is the chosen take in a Strawberry frame"
       },
       {
         "name": "Summary bar",
