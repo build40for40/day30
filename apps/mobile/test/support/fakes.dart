@@ -5,7 +5,9 @@ import 'package:day30/auth/session_tokens.dart';
 import 'package:day30/auth/token_store.dart';
 import 'package:day30/data/camera_roll.dart';
 import 'package:day30/data/database.dart';
+import 'package:day30/shot_notifications.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 
 /// An unsigned JWT with just the claims the app reads. Never a real token.
 String fakeJwt({required DateTime expiresAt, String sub = 'user_fake01'}) {
@@ -152,6 +154,43 @@ class FakeTokenSource implements AccessTokenSource {
 }
 
 AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
+
+class FakeShotNotifications implements ShotNotifications {
+  @override
+  final opened = ValueNotifier<ShotReminderLink?>(null);
+
+  final scheduled =
+      <int, ({ShotReminderLink link, DateTime at, String title})>{};
+  bool allowed = true;
+  int? failNextShot;
+
+  @override
+  Future<bool> requestPermission() async => allowed;
+
+  @override
+  Future<List<ShotReminderLink>> pending() async => [
+    for (final entry in scheduled.values) entry.link,
+  ];
+
+  @override
+  Future<void> cancel(int shotId) async {
+    scheduled.remove(shotId);
+  }
+
+  @override
+  Future<void> schedule(
+    ShotReminderLink link,
+    DateTime phoneTime, {
+    required String title,
+    required String body,
+  }) async {
+    if (link.shotId == failNextShot) {
+      failNextShot = null;
+      throw StateError('Could not schedule');
+    }
+    scheduled[link.shotId] = (link: link, at: phoneTime, title: title);
+  }
+}
 
 Future<void> addFormat(AppDatabase db, {String id = 'day-in-the-life'}) => db
     .into(db.formats)

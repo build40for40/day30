@@ -45,6 +45,12 @@ Live generation uses the existing `ANTHROPIC_API_KEY` Worker secret. For local g
 
 The Worker makes one structured Claude request with short format guides derived from the Reel study. It builds the script from the spoken shot lines and assigns adjacent cut times after allowing room for the words. [Instagram Reel research](docs/instagram-reels-format-research.md) · [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 
+## Day-in-the-life reminders
+
+Pick **Day in the life**, or tap **Use these shots** on a Day-in-the-life Format Scraper plan. On the grid, open **Shot reminders**, choose the shoot date and the shots to be reminded about, and save. You can edit every suggested time. On the first save, allow notifications on the phone.
+
+The phone schedules these alerts locally. Tapping one opens its shot, and filling a shot clears its pending reminder. Clear the checkboxes and save to remove the project's reminders. Signing out cancels the creator's pending alerts. Save the reminders again after signing back in to resume them.
+
 ## Deploy
 
 Merging to `main` deploys the API (when it changed) and then the landing page, and every pull request gets a preview link for the landing page in a comment.

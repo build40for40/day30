@@ -14,6 +14,7 @@ class ShotGrid extends StatefulWidget {
     required this.projectId,
     required this.template,
     this.onOpen,
+    this.onReminders,
   });
 
   final ProjectsRepository projects;
@@ -22,6 +23,7 @@ class ShotGrid extends StatefulWidget {
 
   /// Called with the box the creator tapped. Null leaves the boxes inert.
   final ValueChanged<ShotBox>? onOpen;
+  final ValueChanged<List<Shot>>? onReminders;
 
   @override
   State<ShotGrid> createState() => _ShotGridState();
@@ -52,6 +54,15 @@ class _ShotGridState extends State<ShotGrid> {
               flavour: flavour,
             ),
             const SizedBox(height: 16),
+            if (widget.onReminders != null) ...[
+              OutlinedButton.icon(
+                onPressed: () =>
+                    widget.onReminders!([for (final box in boxes) box.shot]),
+                icon: const Icon(Icons.notifications_none_rounded),
+                label: const Text('Shot reminders'),
+              ),
+              const SizedBox(height: 12),
+            ],
             GridView.count(
               crossAxisCount: 3,
               mainAxisSpacing: 8,
@@ -78,6 +89,35 @@ class _ShotGridState extends State<ShotGrid> {
     );
   }
 }
+
+Future<void> showShotDetails(BuildContext context, Shot shot) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                shot.title,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              if (shot.description case final description?) ...[
+                const SizedBox(height: 8),
+                Text(description),
+              ],
+              if (shot.targetDuration case final duration?) ...[
+                const SizedBox(height: 8),
+                Text('${duration.inMilliseconds / 1000} seconds to film'),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
 
 /// The poster panel at the top of the grid: how many shots are done and how
 /// many seconds of the video they cover, with one segment per shot.

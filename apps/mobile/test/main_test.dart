@@ -10,6 +10,7 @@ import 'package:day30/data/database.dart';
 import 'package:day30/format_plan.dart';
 import 'package:drift/native.dart';
 import 'package:day30/main.dart';
+import 'package:day30/shot_reminders.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -37,6 +38,7 @@ void main() {
   Widget app({
     int formatsStatus = 200,
     Future<http.Response> Function(http.Request)? onPlan,
+    ShotReminders? reminders,
   }) {
     final auth = AuthController(
       workos: WorkosClient(
@@ -79,6 +81,7 @@ void main() {
       api: api,
       clock: Clock(phone: () => now),
       database: database,
+      reminders: reminders,
     );
   }
 
@@ -126,6 +129,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('sets daytime reminders and opens the shot from a notification', (
+    tester,
+  ) async {
+    final phone = FakeShotNotifications();
+    final morning = DateTime(2026, 12, 11, 7);
+    store.tokens = fakeTokens(expiresAt: now.add(const Duration(minutes: 5)));
+    await tester.pumpWidget(
+      app(reminders: ShotReminders(phone, Clock(phone: () => morning))),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Day in the life'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shot reminders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reminders'));
+    await tester.pumpAndSettle();
+
+    expect(phone.scheduled.values.map((entry) => entry.at.hour), [8, 13, 18]);
+    final commute = phone.scheduled.values.elementAt(1);
+    phone.opened.value = commute.link;
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Prop the phone and let the journey rush past.'),
+      findsOneWidget,
+    );
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-out')));
+    await tester.pumpAndSettle();
+    expect(phone.scheduled, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    phone.opened.dispose();
   });
 
   testWidgets('opens a template as a grid and keeps its progress', (
@@ -228,6 +268,20 @@ void main() {
         find.text('Overhead. Lower the mug into the empty box.'),
         findsOneWidget,
       );
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('reel-plan')),
+        const Offset(0, 520),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use these shots'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 5 shots'), findsOneWidget);
+      expect(find.text('Mug to camera'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
     },
   );
 }

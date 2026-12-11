@@ -6,10 +6,16 @@ import 'format_plan.dart';
 import 'theme.dart';
 
 class FormatScraper extends StatefulWidget {
-  const FormatScraper({super.key, required this.api, required this.name});
+  const FormatScraper({
+    super.key,
+    required this.api,
+    required this.name,
+    this.onUseShots,
+  });
 
   final Api api;
   final String name;
+  final Future<void> Function(ReelPlan plan, String idea)? onUseShots;
 
   @override
   State<FormatScraper> createState() => _FormatScraperState();
@@ -22,6 +28,7 @@ class _FormatScraperState extends State<FormatScraper> {
   ReelPlan? _plan;
   String? _error;
   bool _busy = false;
+  bool _openingShots = false;
 
   @override
   void dispose() {
@@ -64,6 +71,24 @@ class _FormatScraperState extends State<FormatScraper> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Reel plan copied.')));
+  }
+
+  Future<void> _useShots(ReelPlan plan) async {
+    if (_openingShots) return;
+    setState(() => _openingShots = true);
+    try {
+      await widget.onUseShots!(plan, _idea.text.trim());
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Couldn’t open the shot grid. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingShots = false);
+    }
   }
 
   @override
@@ -184,6 +209,15 @@ class _FormatScraperState extends State<FormatScraper> {
         meta: '${shotSeconds(plan.durationMs)} · ${plan.shots.length} shots',
         flavour: flavour,
       ),
+      if (widget.onUseShots != null &&
+          (plan.format == ReelFormat.dayInTheLife ||
+              plan.format == ReelFormat.dayInTheLifeTalkingHead)) ...[
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: _openingShots ? null : () => _useShots(plan),
+          child: const Text('Use these shots'),
+        ),
+      ],
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(16),
