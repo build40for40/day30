@@ -47,10 +47,6 @@ class HandOffShot {
 /// as its own numbered file. Both end in the share sheet, and nothing is
 /// posted from here.
 ///
-/// Share video is the primary button. Where the phone can't join takes yet
-/// ([HandOffTargets.canShareVideo] is false) it's shown switched off with a
-/// line saying so, and Export clips is the primary instead.
-///
 /// The project is marked handed off once either one has gone through the
 /// share sheet, not when the creator closes the sheet without picking.
 class HandOffScreen extends StatefulWidget {
@@ -141,8 +137,6 @@ class _HandOffScreenState extends State<HandOffScreen> {
       if (result.sent) await widget.handOffs.markHandedOff(widget.projectId);
     } on HandOffFailed {
       failed = problem;
-    } on ShareVideoNotBuilt {
-      failed = "Share video isn't ready yet. Export your clips for now.";
     }
     if (!mounted) return;
     setState(() {
@@ -163,11 +157,8 @@ class _HandOffScreenState extends State<HandOffScreen> {
       problem:
           "Couldn't get your clips to the share sheet. Check Shotlist "
           'can see your camera roll and try again.',
-      send: () => widget.targets.exportClips(
-        _clips(plan.shots),
-        title: plan.project.title,
-        shareOrigin: origin,
-      ),
+      send: () =>
+          widget.targets.exportClips(_clips(plan.shots), shareOrigin: origin),
     );
   }
 
@@ -201,7 +192,6 @@ class _HandOffScreenState extends State<HandOffScreen> {
         final text = Theme.of(context).textTheme;
         final shots = plan.shots;
         final ready = shots.isNotEmpty && shots.every((shot) => shot.ready);
-        final canShareVideo = widget.targets.canShareVideo;
         final empty = [
           for (final shot in shots)
             if (shot.empty) shot.number,
@@ -315,50 +305,25 @@ class _HandOffScreenState extends State<HandOffScreen> {
                       Text(done, key: const Key('hand-off-done')),
                       const SizedBox(height: 12),
                     ],
-                    if (canShareVideo) ...[
-                      _fromHere(
-                        (origin) => _secondary(
-                          key: const Key('export-clips'),
-                          label: 'Export clips',
-                          onPressed: _busy
-                              ? null
-                              : () => _exportClips(plan, origin()),
-                        ),
+                    _fromHere(
+                      (origin) => _secondary(
+                        key: const Key('export-clips'),
+                        label: 'Export clips',
+                        onPressed: _busy
+                            ? null
+                            : () => _exportClips(plan, origin()),
                       ),
-                      const SizedBox(height: 10),
-                      _fromHere(
-                        (origin) => FilledButton(
-                          key: const Key('share-video'),
-                          onPressed: _busy
-                              ? null
-                              : () => _shareVideo(plan, origin()),
-                          child: const Text('Share video'),
-                        ),
-                      ),
-                    ] else ...[
-                      Text(
-                        'Share video is coming soon. For now, export your '
-                        'clips and join them in your editor.',
-                        key: const Key('share-video-soon'),
-                        style: text.labelMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      _secondary(
+                    ),
+                    const SizedBox(height: 10),
+                    _fromHere(
+                      (origin) => FilledButton(
                         key: const Key('share-video'),
-                        label: 'Share video',
-                        onPressed: null,
+                        onPressed: _busy
+                            ? null
+                            : () => _shareVideo(plan, origin()),
+                        child: const Text('Share video'),
                       ),
-                      const SizedBox(height: 10),
-                      _fromHere(
-                        (origin) => FilledButton(
-                          key: const Key('export-clips'),
-                          onPressed: _busy
-                              ? null
-                              : () => _exportClips(plan, origin()),
-                          child: const Text('Export clips'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               ),

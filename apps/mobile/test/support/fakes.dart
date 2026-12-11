@@ -8,7 +8,6 @@ import 'package:day30/auth/token_store.dart';
 import 'package:day30/data/camera_roll.dart';
 import 'package:day30/data/database.dart';
 import 'package:day30/media/clip_sharer.dart';
-import 'package:day30/media/photo_albums.dart';
 import 'package:day30/media/share_video.dart';
 import 'package:day30/media/video_stitcher.dart';
 import 'package:day30/shot_notifications.dart';
@@ -254,38 +253,6 @@ class FakeCameraRoll implements CameraRoll {
     if (file != null) downloadSteps.forEach(onDownload ?? (_) {});
     return file;
   }
-}
-
-/// Photos albums held in memory, by name.
-class FakePhotoAlbums implements PhotoAlbums {
-  final albums = <String, List<String>>{};
-  bool editable = true;
-  bool fails = false;
-
-  @override
-  Future<bool> canEdit() async => editable;
-
-  @override
-  Future<String?> find(String name) async =>
-      albums.containsKey(name) ? name : null;
-
-  @override
-  Future<String> create(String name) async {
-    if (fails) throw StateError('Photos said no');
-    albums[name] = [];
-    return name;
-  }
-
-  @override
-  Future<List<String>> contents(String albumId) async => [...albums[albumId]!];
-
-  @override
-  Future<void> add(String albumId, List<String> videoIds) async =>
-      albums[albumId]!.addAll(videoIds);
-
-  @override
-  Future<void> remove(String albumId, List<String> videoIds) async =>
-      albums[albumId]!.removeWhere(videoIds.contains);
 }
 
 /// Records what reached the share sheet, by file name, and whether each file
