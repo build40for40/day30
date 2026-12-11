@@ -123,6 +123,10 @@ class ProjectsRepository {
     ],
   );
 
+  Future<Project> project(int projectId) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(projectId))).getSingle();
+
   /// The newest project of this format that hasn't been handed off, for
   /// carrying on where the creator left off.
   Future<Project?> latestOpen(String formatId) =>
@@ -307,10 +311,6 @@ class ProjectsRepository {
         ),
     ];
   }
-
-  Future<Project> project(int projectId) => (_db.select(
-    _db.projects,
-  )..where((p) => p.id.equals(projectId))).getSingle();
 
   /// Deletes the project with its plan, shots and takes, so its template
   /// starts afresh. The videos stay in the camera roll and in `assets`.
