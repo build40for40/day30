@@ -18,7 +18,7 @@ PROMPT = (
 )
 OBJECTS = {
     "coffee-cup": "a paper takeaway coffee cup with a plain lid",          # tangerine, day in the life
-    "headphones": "a pair of over-ear headphones",                         # matcha, voice over
+    "microphone": "a broadcast dynamic podcast microphone on a short boom arm, with no logo or lettering",  # matcha, voice over
     "phone-tripod": "a smartphone standing on a small mini tripod",        # lilac, talking head
     "alarm-clock": "a classic twin-bell alarm clock",                      # lemon, nudges
     "megaphone": "a small handheld megaphone",                             # strawberry, the hook

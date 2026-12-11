@@ -127,8 +127,8 @@ Start small. The hook always asks for another version, because it matters most a
 | Template | Shots | Grid | Running time |
 | --- | --- | --- | --- |
 | Day in the life | 9 | 3 by 3 | About 30 seconds |
-| Voice over | 6 | 3 by 2 | About 45 seconds |
-| Talking head | 4 | 3 and 1 | About 60 seconds |
+| Voice over | 12 | 3 by 4 | About 36 seconds |
+| Talking head | 9 | 3 by 3 | About 42 seconds |
 
 **Day in the life (build this one first)**
 
@@ -146,19 +146,36 @@ Coverage on day in the life: the hook asks for a shorter version and a walking o
 
 **Voice over**
 
-1. Hook image: the most striking thing you'll show, 3s
-2. Wide shot that sets the place, 6s
-3. Hands doing the thing, 8s
-4. Detail close up, 8s
-5. The result, 10s
-6. You, reacting or using it, 10s
+Result glimpse, starting point, the changes, the result: something new every 3 seconds, as `docs/instagram-reels-format-research.md` recommends.
+
+1. Hook: a glimpse of the result, 3s
+2. The odd detail, up close, 3s
+3. Wide shot that sets the place, 3s
+4. The starting point, 3s
+5. Hands get started, top down, 3s
+6. First change, close up, 3s
+7. Over your shoulder, 3s
+8. Second change, from the side, 3s
+9. A real sound, 2s
+10. Third change, slow push in, 3s
+11. The result, walk round it, 4s
+12. You, using it or reacting, 3s
 
 **Talking head**
 
-1. Hook line to camera, 3s
-2. The problem, in your own words, 15s
-3. Three points, one breath each, 30s
-4. Sign-off and what to do next, 12s
+Hook, the problem, lessons, sign-off, as one take per line with two cutaways. The lessons hold for 6 seconds, the 4 to 6 second hold the research allows for a spoken point.
+
+1. Hook: your claim in one line, 3s
+2. The problem, as most people see it, 5s
+3. Why that's wrong, 5s
+4. Cutaway: show the problem, 3s
+5. Lesson one, 6s
+6. Lesson two, 6s
+7. Cutaway: the proof, 3s
+8. Lesson three, 6s
+9. Sign-off: the line to repeat, 5s
+
+The first drafts were 6 shots in 45 seconds and 4 shots in 60, which broke the 2 to 5 second rule above. These are still drafts for Ghita to replace.
 
 Day in the life has a known weakness: the story of the day isn't known in the morning. The shots above are chosen to work whatever happens, and shot 7 is the only one that depends on the day.
 

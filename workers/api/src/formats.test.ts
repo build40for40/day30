@@ -44,8 +44,8 @@ describe("formats", () => {
 
   it.each([
     ["day-in-the-life", 9, 30],
-    ["voice-over", 6, 45],
-    ["talking-head", 4, 60],
+    ["voice-over", 12, 36],
+    ["talking-head", 9, 42],
   ])("makes %s %i shots and %i seconds", (id, shots, seconds) => {
     const format = formats.find((format) => format.id === id)!;
     expect(format.shots).toHaveLength(shots);
